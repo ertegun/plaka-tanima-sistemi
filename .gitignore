@@ -16,7 +16,7 @@ __pycache__/
 
 # Arayüz
 frontend/node_modules/
-frontend/dist/
+# frontend/dist/ geliştirme aşamasında commit edilir (saha git pull ile güncellenir, Node gerekmez)
 *.tsbuildinfo
 
 # Kurulum dosyaları (installers/indir.ps1 ile indirilir)
