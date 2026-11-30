@@ -35,3 +35,7 @@ firmware/esp-relay/.pio/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Sahaya götürülecek zip paketleri (deploy/windows/paket-yap.ps1)
+paketler/
+onceki-surum/

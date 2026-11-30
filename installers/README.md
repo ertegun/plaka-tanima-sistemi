@@ -30,11 +30,7 @@ Script ayrıca sahada internet gerektiren her şeyi buraya hazırlar:
 | ALPR modelleri | `models\` | Kurulumda `data\models`'e kopyalanır, indirilmez |
 | Derlenmiş arayüz | `..\frontend\dist` | Sahada Node.js/npm gerekmez |
 
-İnternetli PC'de tek komutla USB paketi:
-```powershell
-powershell -ExecutionPolicy Bypass -File deploy\windows\usb-paket.ps1 -Hedef E:\
-```
-`E:\plaka-tanima-sistemi` klasörünü sahadaki PC'ye kopyalayıp `kurulum.cmd`'yi çalıştırın. Pakete bu PC'nin veritabanı, fotoğrafları, `.venv`, `node_modules` ve `config.yaml` (gizli anahtar) girmez.
+Sahaya götürülecek zip'leri (ilk kurulum / güncelleme / hafif güncelleme) `deploy\windows\paket-yap.ps1` hazırlar ve bu scripti kendisi çalıştırır. Ayrıntı: `docs\KURULUM.md` → *İnternet olmayan sahaya kurulum ve güncelleme*.
 
 > `install.ps1 -DirectML` seçeneği internetsiz çalışmaz (`onnxruntime-directml` pakete konmadı).
 

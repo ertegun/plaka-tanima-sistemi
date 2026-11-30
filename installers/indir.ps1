@@ -6,8 +6,7 @@
 #   - Python paketleri → wheels\      PyPI (sahadaki Python sürümü için)
 #   - ALPR modelleri → models\        ve derlenmiş arayüz (frontend\dist)
 # Kullanım:  powershell -ExecutionPolicy Bypass -File installers\indir.ps1
-# İnternetsiz bir bilgisayara kurulum için: internetli PC'de deploy\windows\usb-paket.ps1 -Hedef E:\
-# (bunu çalıştırır ve kurulum için gerekenleri USB'ye kopyalar).
+# İnternetsiz saha için zip paketlerini deploy\windows\paket-yap.ps1 hazırlar (bu scripti kendisi çalıştırır).
 param([string]$PythonSeries = "3.13", [switch]$Force)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest'i çok hızlandırır

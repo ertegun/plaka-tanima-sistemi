@@ -34,14 +34,28 @@ Kurulumda internet gerekir: Python paketleri, npm paketleri ve ALPR modelleri bi
 4. Tarayıcıda **http://localhost:8585** adresini açın.
 5. İlk admin parolası `data\ILK_ADMIN_PAROLASI.txt` dosyasındadır. Giriş yapın, **Ayarlar → Kullanıcılar** bölümünden kendi kullanıcınızı oluşturun ve bu dosyayı silin.
 
-### İnternet olmayan sahaya kurulum
-1. **İnternetli PC'de** USB belleği takıp çalıştırın:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File deploy\windows\usb-paket.ps1 -Hedef E:\
-   ```
-   Kurulum dosyalarını, Python paketlerini (`installers\wheels`), ALPR modellerini (`installers\models`), NSSM'i ve derlenmiş arayüzü hazırlayıp `E:\plaka-tanima-sistemi` klasörüne kopyalar (~190 MB).
-2. **Sahadaki PC'de** bu klasörü diske kopyalayın (ör. `C:\plaka-tanima-sistemi`) ve `kurulum.cmd`'yi çalıştırın. Hiçbir adım internete çıkmaz.
-3. Kamera ve röleyi **Ayarlar → Kapılar → Düzenle** ekranından seçin.
+### İnternet olmayan sahaya kurulum ve güncelleme
+Paketler internetli geliştirme PC'sinde `deploy\windows\paket-yap.ps1` ile `paketler\` klasörüne zip olarak hazırlanır. Zip'lere **asla** girmeyenler: `data\` (veritabanı, fotoğraflar, kapı ayarları), `backend\config.yaml` (gizli anahtar), `.venv`, `node_modules`.
+
+| Zip | Komut | Boyut | Ne zaman |
+|---|---|---|---|
+| `plaka-kurulum-<sürüm>.zip` | `paket-yap.ps1 -Tam` | ~180 MB | İlk kurulum (Python/Node/VC++ kurulum dosyaları, modeller, NSSM dahil) |
+| `plaka-guncelleme-<sürüm>.zip` | `paket-yap.ps1` | ~85 MB | Güncelleme, Python paketleri dahil (bağımlılık değiştiyse şart) |
+| `plaka-guncelleme-<sürüm>-hafif.zip` | `paket-yap.ps1 -Hafif` | <1 MB | Sadece kod/arayüz değiştiyse |
+
+Sürüm adı tarih + git commit'idir (ör. `20261130-1830-6309d47`); kurulu sürüm `SURUM.txt` dosyasındadır. `-Hedef E:\` verilirse zip USB belleğe de kopyalanır.
+
+**İlk kurulum (sahada):** kurulum zip'ini `C:\plaka-tanima-sistemi` klasörüne açın, `kurulum.cmd`'yi çalıştırın. Hiçbir adım internete çıkmaz. Kamera ve röleyi **Ayarlar → Kapılar → Düzenle** ekranından seçin.
+
+**Güncelleme (sahada):** güncelleme zip'ini **açmadan** `C:\plaka-tanima-sistemi` klasörüne (ya da takılı USB belleğin köküne) koyun ve `guncelle.cmd`'ye çift tıklayın. Betik en yeni zip'i bulur ve:
+1. servisi durdurur, veritabanını `data\backups\` altına yedekler,
+2. mevcut kodu `onceki-surum\` klasörüne saklar,
+3. yeni kodu kopyalar (`data\`, `config.yaml`, `.venv` korunur), Python paketlerini internetsiz kurar,
+4. servisi başlatıp arayüzün açıldığını kontrol eder.
+
+Herhangi bir adım başarısız olursa (ör. hafif pakette eksik Python paketi) **otomatik olarak eski sürüme döner**. Elle geri dönmek için: `guncelle.cmd -GeriAl`.
+
+> Veritabanı tablolarında sütun değişikliği olan güncellemeler henüz otomatik taşınmaz (M5.1 Alembic bekliyor); böyle bir sürümde ayrıca not düşülür.
 
 ## 3. Adım adım kurulum (elle)
 
