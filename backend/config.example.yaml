@@ -1,0 +1,46 @@
+# Bu dosyayı config.yaml olarak kopyalayın. Farklı yol için ortam değişkeni: PB_CONFIG
+data_dir: ../data            # DB, görüntüler, loglar (bu dosyaya göre göreli)
+http:
+  host: 0.0.0.0
+  port: 8585
+secret_key: "DEGISTIR-uzun-rastgele-bir-deger"   # ortam değişkeni PB_SECRET_KEY ile de verilebilir
+dev_mode: true               # Test sayfası (simülasyon / fotoğraf yükleme). Üretimde false.
+retention_days: 30           # KVKK: görüntü saklama süresi (gün)
+
+alpr:
+  enabled: true              # false → model yüklenmez (sadece simülasyon)
+  detector_model: yolo-v9-t-384-license-plate-end2end
+  ocr_model: cct-xs-v2-global-model    # alternatif: european-plates-mobile-vit-v2-model
+  providers: [CPUExecutionProvider]    # Windows GPU: [DmlExecutionProvider, CPUExecutionProvider]
+
+# Karar eşikleri. Web arayüzünden (Ayarlar) değiştirilirse data/runtime.json'a yazılır ve bunu ezer.
+decision:
+  t_high: 0.80               # ≥ otomatik aç
+  t_low: 0.55                # < reddet, arası şüpheli kuyruğu
+  guest_t_high: 0.85         # misafirler için otomatik açma eşiği
+  margin_min: 0.08           # en iyi iki aday arası min fark (tek karakter farkı ≈ 1/8 = 0.125)
+  min_matching_chars: 5      # R1: en az kaç karakter birebir tutmalı
+  require_city_code: true    # R1: il kodu tutmalı
+  cooldown_s: 8              # R6: aynı kapıda iki açma arası (sn)
+  anti_passback: false       # içerideki araç tekrar giremez — sadece çıkış da kameralıysa açın
+  weights: {ocr: 0.75, consistency: 0.25}
+
+gates:
+  - id: giris
+    name: Ana Giriş
+    direction: entry         # entry | exit | both (both: yön, plakanın büyüyüp küçülmesinden anlaşılır)
+    open_on_exit: false
+    camera:
+      # Hikvision örneği. Dahua: /cam/realmonitor?channel=1&subtype=1 (sub) / subtype=0 (main)
+      # Test için video dosyası yolu (C:/kayit/giris.mp4) veya USB kamera için "0" yazılabilir.
+      sub_url: rtsp://kullanici:parola@192.168.1.64:554/Streaming/Channels/102
+      main_url: rtsp://kullanici:parola@192.168.1.64:554/Streaming/Channels/101
+      roi: [0.15, 0.35, 0.85, 0.95]   # x1,y1,x2,y2 (oran) — hareketin aranacağı bölge
+      motion_threshold: 0.012          # ROI'de değişen piksel oranı
+      burst_frames: 12                 # tetiklenince okunacak kare sayısı
+      burst_interval_s: 0.10
+      min_reads: 3                     # en az bu kadar karede plaka okunmalı
+    relay:
+      url: http://192.168.1.50         # ESP röle adresi; "mock" → sahte röle (test)
+      token: "DEGISTIR-roletoken"      # firmware/esp-relay/src/config.h içindeki RELAY_TOKEN ile aynı
+      pulse_ms: 700

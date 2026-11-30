@@ -1,0 +1,113 @@
+import {
+  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, Stack, Table, TableBody,
+  TableCell, TableHead, TableRow, TextField, Typography,
+} from "@mui/material";
+import { useEffect, useState } from "react";
+import { api, DIRECTION_LABEL, fmtTime, imageUrl, type EventItem, type FrameRead, type Label } from "../api";
+import { useAuth, useRun } from "../context";
+import { DecisionChip, Plate, ReadText } from "./common";
+
+interface Detail { event: EventItem; reads: FrameRead[]; labels: Label[] }
+
+const VOTE_LABEL: Record<string, string> = { yes: "Evet", no: "Hayır", fix: "Düzeltme" };
+
+export default function EventDetail({ id, onClose, onChanged }: { id: number | null; onClose: () => void; onChanged?: () => void }) {
+  const [d, setD] = useState<Detail | null>(null);
+  const [fix, setFix] = useState("");
+  const { isAdmin } = useAuth();
+  const run = useRun();
+
+  const load = () => { if (id) api<Detail>(`/api/events/${id}`).then(setD).catch(() => setD(null)); };
+  useEffect(() => { setD(null); setFix(""); load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const label = async (vote: "yes" | "no" | "fix") => {
+    const r = await run(() => api(`/api/events/${id}/label`, { json: { vote, true_plate: vote === "fix" ? fix : null } }), "Etiket kaydedildi");
+    if (r) { load(); onChanged?.(); }
+  };
+
+  const e = d?.event;
+  const r = e?.reasons ?? {};
+  return (
+    <Dialog open={id !== null} onClose={onClose} maxWidth="lg" fullWidth>
+      <DialogTitle>Olay #{id}</DialogTitle>
+      <DialogContent dividers>
+        {!e ? <Typography color="text.secondary">Yükleniyor…</Typography> : (
+          <Stack spacing={2}>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, md: 7 }}>
+                {e.snapshot_path
+                  ? <Box component="img" src={imageUrl(e.snapshot_path)} sx={{ width: "100%", borderRadius: 1 }} />
+                  : <Alert severity="info">Görüntü yok</Alert>}
+                {e.crop_path && <Box component="img" src={imageUrl(e.crop_path)} sx={{ mt: 1, height: 64, borderRadius: 1 }} />}
+              </Grid>
+              <Grid size={{ xs: 12, md: 5 }}>
+                <Table size="small">
+                  <TableBody>
+                    {[
+                      ["Zaman", fmtTime(e.ts)],
+                      ["Kapı / yön", `${e.gate_id} · ${DIRECTION_LABEL[e.direction] ?? e.direction}`],
+                      ["Okunan", <ReadText value={e.read_text} />],
+                      ["Eşleşen", <><Plate value={e.candidate_plate} /> {e.candidate_kind === "guest" && <Chip size="small" label="misafir" />}</>],
+                      ["Puan", e.score?.toFixed(3)],
+                      ["Karar", <><DecisionChip value={e.decision} /> {e.relay_ok === false && <Chip size="small" color="error" label="röle hatası" />}</>],
+                      ["Karar veren", e.decided_by],
+                      ...(e.note ? [["Not", e.note]] : []),
+                      ["Etiketler", d.labels.length ? d.labels.map((l) => (
+                        <div key={l.id}>{VOTE_LABEL[l.vote]} {l.true_plate && <Plate value={l.true_plate} size="sm" />} <Typography component="span" variant="caption" color="text.secondary">({l.source})</Typography></div>
+                      )) : <Typography variant="body2" color="text.secondary">yok</Typography>],
+                    ].map(([k, v], i) => (
+                      <TableRow key={i}><TableCell sx={{ color: "text.secondary", width: 120 }}>{k}</TableCell><TableCell>{v}</TableCell></TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Grid>
+            </Grid>
+
+            {isAdmin && e.read_text && (
+              <Alert severity="info" icon={false}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
+                  <Typography>Bu araç <Plate value={e.candidate_plate} size="sm" /> mıydı?</Typography>
+                  <Button size="small" variant="contained" color="success" disabled={!e.candidate_plate} onClick={() => label("yes")}>Evet</Button>
+                  <Button size="small" variant="contained" color="error" onClick={() => label("no")}>Hayır</Button>
+                  <TextField size="small" placeholder="Doğru plaka" value={fix} onChange={(x) => setFix(x.target.value.toUpperCase())} />
+                  <Button size="small" variant="outlined" disabled={fix.length < 5} onClick={() => label("fix")}>Düzelt</Button>
+                </Stack>
+              </Alert>
+            )}
+
+            {r.top?.length > 0 && (
+              <Box>
+                <Typography variant="subtitle2" gutterBottom>Adaylar</Typography>
+                <Table size="small">
+                  <TableHead><TableRow><TableCell>Plaka</TableCell><TableCell>Tür</TableCell><TableCell>Benzerlik</TableCell><TableCell>Tam tutan</TableCell></TableRow></TableHead>
+                  <TableBody>
+                    {r.top.map((t: any, i: number) => (
+                      <TableRow key={i}><TableCell><Plate value={t.plate} size="sm" /></TableCell><TableCell>{t.kind === "guest" ? "misafir" : "araç"}</TableCell><TableCell>{t.sim}</TableCell><TableCell>{t.exact}</TableCell></TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+            )}
+
+            {d.reads.length > 0 && (
+              <Box>
+                <Typography variant="subtitle2" gutterBottom>Kare okumaları ({d.reads.length})</Typography>
+                <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+                  {d.reads.map((x) => <Chip key={x.id} size="small" variant="outlined" label={x.text} sx={{ fontFamily: "monospace" }} />)}
+                </Stack>
+              </Box>
+            )}
+
+            <Box>
+              <Typography variant="subtitle2" gutterBottom>Karar gerekçesi</Typography>
+              <Box component="pre" sx={{ bgcolor: "grey.50", border: 1, borderColor: "divider", borderRadius: 1, p: 1.5, m: 0, fontSize: 12, maxHeight: 260, overflow: "auto" }}>
+                {JSON.stringify(r, null, 2)}
+              </Box>
+            </Box>
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions><Button onClick={onClose}>Kapat</Button></DialogActions>
+    </Dialog>
+  );
+}

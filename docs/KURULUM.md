@@ -1,0 +1,135 @@
+# Kurulum Kılavuzu (Windows)
+
+Bu belge sistemi bir Windows 10/11 bilgisayara sıfırdan kurmayı anlatır. Linux/Docker kurulumu PRD'de Faz 6 kapsamındadır.
+
+## 1. Sistem gereksinimleri
+
+| | En az | Önerilen |
+|---|---|---|
+| İşletim sistemi | Windows 10 64 bit (21H2+) | Windows 11 64 bit |
+| İşlemci | 4 çekirdek (Intel N100 sınıfı) | 4+ çekirdek |
+| Bellek | 4 GB | 8 GB |
+| Disk | 10 GB boş (görüntüler için ek alan) | SSD, 50 GB+ |
+| Ağ | Kamera ve ESP röle ile aynı yerel ağ | Kablolu bağlantı |
+
+Kurulumda internet gerekir: Python paketleri, npm paketleri ve ALPR modelleri bir kez indirilir. Kurulumdan sonra sistem **tamamen internetsiz** çalışır.
+
+### Kurulan yazılımlar
+
+| Yazılım | Sürüm | Neden |
+|---|---|---|
+| Python | 3.13 (3.12 ve 3.14 de olur) | Backend: FastAPI, ONNX Runtime, OpenCV |
+| Node.js | Güncel LTS (20+) | React + MUI arayüzünü derlemek için. Çalışma sırasında gerekmez. |
+| Microsoft Visual C++ Runtime | 2015–2022 x64 (14.40+) | onnxruntime ve OpenCV'nin Windows bağımlılığı |
+| NSSM | 2.24+ | Uygulamayı Windows servisi olarak çalıştırmak için (isteğe bağlı) |
+
+## 2. Hızlı kurulum (önerilen)
+
+1. Proje klasörünü bilgisayara kopyalayın (ör. `D:\GitHub\plaka-tanima-sistemi`).
+2. **`kurulum.cmd`** dosyasına çift tıklayın. Yönetici izni ister.
+3. Script sırayla şunları yapar:
+   1. **Ön koşullar:** Python, Node.js ve VC++ Runtime kurulu değilse `installers\` klasöründeki dosyalarla sessizce kurar. Dosyalar yoksa önce resmi sitelerden indirir.
+   2. **Uygulama:** Python sanal ortamı ve paketler, `config.yaml`, ALPR modelleri ve arayüz derlemesi.
+   3. **Servis:** İsterseniz Windows servisi olarak kurar (bilgisayar açılınca otomatik başlar).
+4. Tarayıcıda **http://localhost:8585** adresini açın.
+5. İlk admin parolası `data\ILK_ADMIN_PAROLASI.txt` dosyasındadır. Giriş yapın, **Ayarlar → Kullanıcılar** bölümünden kendi kullanıcınızı oluşturun ve bu dosyayı silin.
+
+## 3. Adım adım kurulum (elle)
+
+PowerShell'i **Yönetici olarak** açın ve proje klasörüne geçin:
+
+```powershell
+cd D:\GitHub\plaka-tanima-sistemi
+
+# 3.1 Kurulum dosyalarını indir (installers\ klasörüne)
+powershell -ExecutionPolicy Bypass -File installers\indir.ps1
+
+# 3.2 Python, Node.js, VC++ Runtime kur
+powershell -ExecutionPolicy Bypass -File deploy\windows\on-kosullar.ps1
+
+# 3.3 Uygulamayı kur (Python paketleri, modeller, arayüz derlemesi)
+powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1
+#    Seçenekler: -DirectML (Windows GPU hızlandırma) -NoAlpr (model yok, sadece simülasyon) -SkipFrontend
+
+# 3.4 Ön planda çalıştır (test)
+powershell -ExecutionPolicy Bypass -File deploy\windows\run.ps1
+
+# 3.5 (isteğe bağlı) Windows servisi
+winget install -e --id NSSM.NSSM
+powershell -ExecutionPolicy Bypass -File deploy\windows\install-service.ps1
+```
+
+## 4. Yapılandırma: `backend\config.yaml`
+
+Kurulum bu dosyayı `config.example.yaml`'dan üretir. Rastgele bir `secret_key` ve röle token'ı yazar; token'ı ekrana da basar.
+
+| Alan | Açıklama |
+|---|---|
+| `gates[].camera.sub_url` | Kameranın düşük çözünürlüklü akışı (hareket algılama) |
+| `gates[].camera.main_url` | Ana akış (plaka okuma) |
+| `gates[].camera.roi` | Hareketin aranacağı bölge (oran: x1, y1, x2, y2) |
+| `gates[].relay.url` | ESP röle adresi, ör. `http://192.168.1.50`. Test için `mock`. |
+| `gates[].relay.token` | Firmware'deki `RELAY_TOKEN` ile aynı olmalı |
+| `decision.*` | Karar eşikleri. Arayüzden de değiştirilebilir. |
+| `dev_mode` | Test sayfası. Üretimde `false` yapın. |
+| `retention_days` | Görüntü saklama süresi (KVKK) |
+
+**Kamera adresi örnekleri:**
+- Hikvision: `rtsp://kullanici:parola@IP:554/Streaming/Channels/101` (ana), `.../102` (alt)
+- Dahua: `rtsp://kullanici:parola@IP:554/cam/realmonitor?channel=1&subtype=0` (ana), `subtype=1` (alt)
+- Kayıtlı video ile test: `C:/kayit/giris.mp4` (gerçek zamanlı hızda, döngüyle oynatılır)
+- USB kamera: `0`
+
+Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm restart PlakaBariyer`).
+
+## 5. Kamera ve röle olmadan deneme
+
+1. `config.yaml` içinde `relay.url: mock` yazın.
+2. Arayüzde **Test** sayfasını açın:
+   - **Geçiş simülasyonu:** Okuma dizisi girerek karar akışını deneyin (ör. `34A8C12?`).
+   - **Fotoğrafla ALPR:** Bir araç fotoğrafı yükleyip modelin okumasını görün.
+3. Sahada çektiğiniz videoları `camera.sub_url` alanına dosya yolu olarak verip gerçek akış gibi test edebilirsiniz.
+
+## 6. ESP röle
+
+`firmware\esp-relay\README.md` dosyasında bağlantı şeması ve yükleme adımları var. Kısaca:
+1. VS Code + PlatformIO eklentisi.
+2. `src\config.example.h` dosyasını `src\config.h` adıyla kopyalayıp Wi-Fi, IP ve token bilgilerini yazın.
+3. Wemos'u USB ile bağlayıp yükleyin. CH340 sürücüsü sadece bu ilk yükleme için gerekebilir.
+
+## 7. Bakım
+
+| İş | Komut |
+|---|---|
+| Servis durumu | `nssm status PlakaBariyer` |
+| Yeniden başlat | `nssm restart PlakaBariyer` |
+| Loglar | `data\logs\app.log` |
+| Yedek al | `backend\.venv\Scripts\python.exe -m app.tools.backup --with-images` (backend klasöründe) |
+| Güncelleme | Yeni kodu çekin, `deploy\windows\install.ps1` çalıştırın, servisi yeniden başlatın |
+
+Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.
+
+## 8. Sorun giderme
+
+| Belirti | Çözüm |
+|---|---|
+| `DLL load failed` (onnxruntime / cv2) | VC++ Runtime eksik: `installers\vc_redist.x64.exe` dosyasını kurun |
+| `ALPR yüklenemedi` | İlk kurulumda modeller indirilemedi. İnternetle `install.ps1` dosyasını tekrar çalıştırın. Modeller `data\models` klasörüne iner. |
+| Arayüz "derlenmemiş" diyor | `cd frontend; npm ci; npm run build` |
+| Kamera "kapalı" görünüyor | RTSP adresini VLC ile deneyin (Medya → Ağ akışı aç) |
+| Röle "kapalı" görünüyor | Tarayıcıdan `http://RÖLE_IP/status` adresini açın (401 dönmesi röleye ulaşıldığını gösterir) |
+| 8585 portu dolu | `config.yaml` → `http.port` değerini değiştirin |
+| Arayüze başka bilgisayardan erişilemiyor | Windows Güvenlik Duvarı'nda 8585 portuna izin verin: `New-NetFirewallRule -DisplayName "Plaka Bariyer" -Direction Inbound -Protocol TCP -LocalPort 8585 -Action Allow` |
+
+## 9. Geliştirme ortamı
+
+```powershell
+# Backend (otomatik yeniden yükleme yok; değişiklikten sonra yeniden başlatın)
+cd backend; .\.venv\Scripts\activate; python -m app
+
+# Arayüz (canlı yenileme, http://localhost:5173; API istekleri 8585'e yönlenir)
+cd frontend; npm run dev
+
+# Testler
+cd backend; pip install -e ".[dev]"; pytest
+```

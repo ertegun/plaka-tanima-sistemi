@@ -1,0 +1,35 @@
+[project]
+name = "plaka-bariyer"
+version = "0.1.0"
+description = "Ucuz kamera + ESP röle ile offline plaka tanıma ve bariyer kontrolü"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "sqlmodel>=0.0.16",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+    "opencv-python-headless>=4.9",
+    "python-multipart>=0.0.9",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+# ALPR modelleri ayrı: CPU için onnx, Windows'ta DirectML için onnx-directml
+alpr = ["fast-alpr[onnx]>=0.3"]
+alpr-directml = ["fast-alpr[onnx-directml]>=0.3"]
+windows = ["pywin32>=306"]
+usb-relay = ["hidapi>=0.14"]  # dcttech USB HID röle (relay.url: usb-hid)
+dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form"]
