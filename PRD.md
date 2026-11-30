@@ -310,6 +310,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M5.5 Görüntü saklama süresi ve otomatik temizlik (KVKK) ✅ 2026-11-25
 - [x] M5.6 Denetim izi (audit_log) ✅ 2026-11-25
 - [x] M5.7 Yedekleme: SQLite + görüntüler için günlük yedek scripti ✅ 2026-11-25 — python -m app.tools.backup
+- [x] M5.8 MasterPTS abone listesi (xlsx) içe aktarma: daire + araç, tekrar çalıştırılabilir ✅ 2026-12-01 — python -m app.tools.import_masterpts pts.xlsx
 
 #### M6 · Web Arayüzü (Temel)
 - [x] M6.1 Giriş (oturum, rol bazlı yetki) ✅ 2026-11-25 — React + MUI
@@ -495,3 +496,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-11-30 | 0.8 | Kapı ayar ekranı: kamera tipi (IP/USB) ve bariyer açma cihazı (USB röle/ESP/sahte) seçimi, takılı USB röle algılama, kanal seçimi, "Röleyi dene". index.html önbelleğe alınmaz. |
 | 2026-11-30 | 0.9 | Tam internetsiz kurulum: `installers\indir.ps1` Python paketlerini (wheels), ALPR modellerini, NSSM ve derlenmiş arayüzü hazırlar; install.ps1 bunları kullanır. hidapi kuruluma eklendi. `yedek-al.ps1` eklendi. |
 | 2026-11-30 | 0.10 | Saha kurulum/güncelleme yapısı: `deploy\windows\paket-yap.ps1` kurulum (`-Tam`), güncelleme ve hafif güncelleme (`-Hafif`) zip'leri üretir; sürüm = tarih + commit (`SURUM.txt`). Sahada `guncelle.cmd`: servisi durdurur, DB'yi yedekler, eski kodu `onceki-surum\`'e alır, yeni kodu kopyalar, paketleri internetsiz kurar, açılmazsa otomatik eski sürüme döner; `-GeriAl` ile elle dönüş. |
+| 2026-12-01 | 0.11 | M5.8: sahadaki MasterPTS'ten çıkarılan abone listesi (xlsx) içe aktarılır. Daire "Ad" sütunundaki koddan (`A02 …` → A/2) çıkar; plaka varsa güncellenir; kara listedekiler pasif; TC no ve e-posta alınmaz. openpyxl gerekmez. |

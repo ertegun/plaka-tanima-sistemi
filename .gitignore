@@ -39,3 +39,6 @@ Thumbs.db
 # Sahaya götürülecek zip paketleri (deploy/windows/paket-yap.ps1)
 paketler/
 onceki-surum/
+
+# Sahadan gelen kişisel veri (MasterPTS abone listesi vb.)
+/*.xlsx

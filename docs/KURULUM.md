@@ -128,6 +128,7 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 | Yeniden başlat | `nssm restart PlakaBariyer` |
 | Loglar | `data\logs\app.log` |
 | Yedek al (DB + fotoğraflar, takılı USB belleğe de kopyalar) | `deploy\windows\yedek-al.ps1` → sağ tık "PowerShell ile çalıştır" (elle: `backend\.venv\Scripts\python.exe -m app.tools.backup --with-images`, backend klasöründe) |
+| MasterPTS abone listesini içe aktar (daire + araç) | `backend` klasöründe: `.venv\Scripts\python.exe -m app.tools.import_masterpts C:\yol\pts.xlsx` (önce `--dry-run` ile deneyin; tekrar çalıştırmak güvenli) |
 | Güncelleme | Yeni kodu çekin, `deploy\windows\install.ps1` çalıştırın, servisi yeniden başlatın |
 
 Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.
