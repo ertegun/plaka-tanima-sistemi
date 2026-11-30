@@ -30,7 +30,9 @@ foreach ($need in @("frontend\dist\index.html") + $(if ($Tam) { @("installers\wh
 # Sürüm: git commit + tarih; commitlenmemiş değişiklik varsa işaretlenir
 Push-Location $Root
 $commit = (git rev-parse --short HEAD).Trim()
-$kirli = $(if (git status --porcelain) { "+degisiklik" } else { "" })
+$kirli = $(if (git status --porcelain --untracked-files=no) { "+degisiklik" } else { "" })
+# git'in bilmediği (izlenmeyen, yoksayılmayan) dosyalar pakete girmez: ör. sahadan getirilen pts.xlsx
+$yabanci = @(git ls-files --others --exclude-standard | ForEach-Object { Join-Path $Root $_.Replace('/', '\') })
 Pop-Location
 $surum = "$(Get-Date -Format 'yyyyMMdd-HHmm')-$commit$kirli"
 
@@ -38,7 +40,7 @@ $stage = Join-Path $env:TEMP "plaka-paket-$surum"
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 $xd = @(".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", ".ruff_cache", ".pio", ".claude", "*.egg-info",
         (Join-Path $Root "data"), (Join-Path $Root "paketler"))
-$xf = @("config.yaml", "config.h", "*.part")
+$xf = @("config.yaml", "config.h", "*.part") + $yabanci
 if (-not $Tam) { $xd += Join-Path $Root "installers\models"; $xf += "*.exe", "*.msi" }
 if ($Hafif) { $xd += Join-Path $Root "installers\wheels" }
 robocopy $Root $stage /E /NFL /NDL /NJH /NJS /NP /XD @xd /XF @xf | Out-Null
