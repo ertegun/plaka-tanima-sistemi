@@ -7,6 +7,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { useEffect, useState } from "react";
 import { api, type Unit } from "../api";
 import { useAuth, useRun } from "../context";
+import { useSort } from "../components/common";
 
 type Form = Omit<Unit, "id" | "vehicle_count"> & { id?: number };
 const EMPTY: Form = { block: "", number: "", owner_name: "", phone: "", note: "" };
@@ -31,6 +32,10 @@ export default function Units() {
     const r = await run(() => api(`/api/units/${form.id}`, { method: "DELETE" }), "Silindi");
     if (r) { setForm(null); load(); }
   };
+  const { sorted, head } = useSort(list, {
+    block: (u) => `${u.block} ${u.number}`.trim(), number: (u) => `${u.number} ${u.block}`,
+    owner: (u) => u.owner_name, phone: (u) => u.phone, cars: (u) => u.vehicle_count ?? 0,
+  }, "block");
   const upd = (p: Partial<Form>) => setForm((x) => (x ? { ...x, ...p } : x));
 
   return (
@@ -41,9 +46,9 @@ export default function Units() {
           {isAdmin && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ ...EMPTY })}>Daire ekle</Button>}
         </Stack>
         <Table size="small">
-          <TableHead><TableRow><TableCell>Blok</TableCell><TableCell>No</TableCell><TableCell>Sahip</TableCell><TableCell>Telefon</TableCell><TableCell>Araç</TableCell><TableCell /></TableRow></TableHead>
+          <TableHead><TableRow>{head("block", "Blok")}{head("number", "No")}{head("owner", "Sahip")}{head("phone", "Telefon")}{head("cars", "Araç")}<TableCell /></TableRow></TableHead>
           <TableBody>
-            {list.map((u) => (
+            {sorted.map((u) => (
               <TableRow key={u.id} hover>
                 <TableCell>{u.block}</TableCell><TableCell>{u.number}</TableCell><TableCell>{u.owner_name}</TableCell>
                 <TableCell>{u.phone}</TableCell><TableCell>{u.vehicle_count}</TableCell>

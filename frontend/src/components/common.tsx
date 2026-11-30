@@ -1,4 +1,5 @@
-import { Box, Chip, type ChipProps } from "@mui/material";
+import { Box, Chip, TableCell, TableSortLabel, type ChipProps } from "@mui/material";
+import { useState, type ReactNode } from "react";
 import { DECISION_LABEL, imageUrl, prettyPlate, type Decision } from "../api";
 
 /** Türk plakası görünümünde etiket */
@@ -44,4 +45,28 @@ export function Thumb({ path, height = 64, width }: { path: string | null | unde
 
 export function ReadText({ value }: { value: string }) {
   return <Box component="span" sx={{ fontFamily: "ui-monospace, Consolas, monospace", color: "text.secondary" }}>{value || "—"}</Box>;
+}
+
+/** Türkçe + doğal sıralama: "A 2" < "A 10", "Ç" doğru yerde. */
+export const natCmp = new Intl.Collator("tr", { numeric: true, sensitivity: "base" }).compare;
+
+const isEmpty = (v: unknown) => v == null || v === "";
+
+/** Tablo sıralaması: başlığa tıkla → artan/azalan. Boş değerler her iki yönde de en sonda. */
+export function useSort<T>(rows: T[], keys: Record<string, (r: T) => unknown>, init: string) {
+  const [s, setS] = useState({ key: init, asc: true });
+  const get = keys[s.key];
+  const sorted = [...rows].sort((a, b) => {
+    const x = get(a), y = get(b);
+    if (isEmpty(x) || isEmpty(y)) return Number(isEmpty(x)) - Number(isEmpty(y));
+    const c = typeof x === "number" && typeof y === "number" ? x - y : natCmp(String(x), String(y));
+    return s.asc ? c : -c;
+  });
+  const head = (key: string, label: ReactNode) => (
+    <TableCell sortDirection={s.key === key ? (s.asc ? "asc" : "desc") : false}>
+      <TableSortLabel active={s.key === key} direction={s.key === key && !s.asc ? "desc" : "asc"}
+        onClick={() => setS((p) => ({ key, asc: p.key === key ? !p.asc : true }))}>{label}</TableSortLabel>
+    </TableCell>
+  );
+  return { sorted, head };
 }

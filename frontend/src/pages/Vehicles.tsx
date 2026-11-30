@@ -1,6 +1,6 @@
 import {
-  Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, IconButton, MenuItem,
-  Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+  Autocomplete, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid,
+  IconButton, MenuItem, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import EditIcon from "@mui/icons-material/Edit";
@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, fmtTime, type Unit, type Vehicle } from "../api";
 import { useAuth, useRun } from "../context";
-import { Plate } from "../components/common";
+import { natCmp, Plate, useSort } from "../components/common";
 
 const VTYPES = ["", "otomobil", "suv", "ticari", "motosiklet"];
 const PRESENCE: Record<string, { label: string; color: "success" | "default" }> = {
@@ -29,7 +29,9 @@ export default function Vehicles() {
   const run = useRun();
   const nav = useNavigate();
 
-  const load = () => Promise.all([api<Vehicle[]>("/api/vehicles"), api<Unit[]>("/api/units")]).then(([v, u]) => { setList(v); setUnits(u); });
+  const load = () => Promise.all([api<Vehicle[]>("/api/vehicles"), api<Unit[]>("/api/units")]).then(([v, u]) => {
+    setList(v); setUnits(u.sort((a, b) => natCmp(`${a.block} ${a.number}`, `${b.block} ${b.number}`)));
+  });
   useEffect(() => { load().catch(() => {}); }, []);
 
   const save = async () => {
@@ -45,6 +47,10 @@ export default function Vehicles() {
   };
 
   const shown = list.filter((v) => !q || v.plate.includes(q.replace(/\s/g, "")) || (v.unit_label ?? "").toUpperCase().includes(q));
+  const { sorted, head } = useSort(shown, {
+    plate: (v) => v.plate, unit: (v) => v.unit_label, car: (v) => [v.make_model, v.color, v.vtype].filter(Boolean).join(" "),
+    presence: (v) => PRESENCE[v.presence ?? "unknown"].label, seen: (v) => v.last_seen, active: (v) => (v.active ? 0 : 1),
+  }, "unit");
   const f = form;
   const upd = (patch: Partial<Form>) => setForm((x) => (x ? { ...x, ...patch } : x));
 
@@ -58,10 +64,10 @@ export default function Vehicles() {
         </Stack>
         <Table size="small">
           <TableHead>
-            <TableRow><TableCell>Plaka</TableCell><TableCell>Daire</TableCell><TableCell>Araç</TableCell><TableCell>Durum</TableCell><TableCell>Son görülme</TableCell><TableCell>Kayıt</TableCell><TableCell align="right" /></TableRow>
+            <TableRow>{head("plate", "Plaka")}{head("unit", "Daire")}{head("car", "Araç")}{head("presence", "Durum")}{head("seen", "Son görülme")}{head("active", "Kayıt")}<TableCell align="right" /></TableRow>
           </TableHead>
           <TableBody>
-            {shown.map((v) => (
+            {sorted.map((v) => (
               <TableRow key={v.id} hover>
                 <TableCell>
                   <Plate value={v.plate} size="sm" />{" "}
@@ -90,10 +96,9 @@ export default function Vehicles() {
             <Grid container spacing={2} sx={{ mt: 0.5 }}>
               <Grid size={6}><TextField fullWidth autoFocus required label="Plaka" value={f.plate} onChange={(e) => upd({ plate: e.target.value.toUpperCase() })} helperText="Ör. 34 ABC 123" /></Grid>
               <Grid size={6}>
-                <TextField fullWidth select label="Daire" value={f.unit_id ?? ""} onChange={(e) => upd({ unit_id: e.target.value === "" ? null : Number(e.target.value) })}>
-                  <MenuItem value="">— daire yok —</MenuItem>
-                  {units.map((u) => <MenuItem key={u.id} value={u.id}>{unitLabel(u)}</MenuItem>)}
-                </TextField>
+                <Autocomplete options={units} getOptionLabel={unitLabel} value={units.find((u) => u.id === f.unit_id) ?? null}
+                  onChange={(_, u) => upd({ unit_id: u?.id ?? null })} noOptionsText="Daire bulunamadı"
+                  renderInput={(p) => <TextField {...p} label="Daire" placeholder="Ara…" />} />
               </Grid>
               <Grid size={6}><TextField fullWidth label="Marka / model" value={f.make_model} onChange={(e) => upd({ make_model: e.target.value })} /></Grid>
               <Grid size={3}><TextField fullWidth label="Renk" value={f.color} onChange={(e) => upd({ color: e.target.value })} /></Grid>
@@ -109,9 +114,8 @@ export default function Vehicles() {
                   slotProps={{ htmlInput: { step: 0.01, min: 0.5, max: 1 } }} />
               </Grid>
               <Grid size={6}>
-                <TextField fullWidth select label="Durum" value={f.active ? "1" : "0"} onChange={(e) => upd({ active: e.target.value === "1" })}>
-                  <MenuItem value="1">Aktif</MenuItem><MenuItem value="0">Pasif</MenuItem>
-                </TextField>
+                <FormControlLabel control={<Switch checked={f.active} onChange={(e) => upd({ active: e.target.checked })} />}
+                  label={f.active ? "Aktif" : "Pasif"} />
               </Grid>
               <Grid size={12}><TextField fullWidth label="Not" value={f.note} onChange={(e) => upd({ note: e.target.value })} /></Grid>
             </Grid>
