@@ -28,7 +28,10 @@ echo  3/3  Windows servisi
 echo ================================================
 choice /c EH /m "Windows servisi olarak kurulsun mu (bilgisayar acilinca otomatik baslar)? E=Evet H=Hayir"
 if errorlevel 2 goto :bitti
-where nssm >nul 2>&1 || winget install -e --id NSSM.NSSM --accept-source-agreements --accept-package-agreements
+rem NSSM: once installers\nssm.exe (internetsiz paket), yoksa PATH, o da yoksa winget
+if not exist "installers\nssm.exe" (
+  where nssm >nul 2>&1 || winget install -e --id NSSM.NSSM --accept-source-agreements --accept-package-agreements
+)
 powershell -NoProfile -ExecutionPolicy Bypass -File "deploy\windows\install-service.ps1" || goto :hata
 
 :bitti

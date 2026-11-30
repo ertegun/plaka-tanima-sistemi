@@ -34,6 +34,15 @@ Kurulumda internet gerekir: Python paketleri, npm paketleri ve ALPR modelleri bi
 4. Tarayıcıda **http://localhost:8585** adresini açın.
 5. İlk admin parolası `data\ILK_ADMIN_PAROLASI.txt` dosyasındadır. Giriş yapın, **Ayarlar → Kullanıcılar** bölümünden kendi kullanıcınızı oluşturun ve bu dosyayı silin.
 
+### İnternet olmayan sahaya kurulum
+1. **İnternetli PC'de** USB belleği takıp çalıştırın:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File deploy\windows\usb-paket.ps1 -Hedef E:\
+   ```
+   Kurulum dosyalarını, Python paketlerini (`installers\wheels`), ALPR modellerini (`installers\models`), NSSM'i ve derlenmiş arayüzü hazırlayıp `E:\plaka-tanima-sistemi` klasörüne kopyalar (~190 MB).
+2. **Sahadaki PC'de** bu klasörü diske kopyalayın (ör. `C:\plaka-tanima-sistemi`) ve `kurulum.cmd`'yi çalıştırın. Hiçbir adım internete çıkmaz.
+3. Kamera ve röleyi **Ayarlar → Kapılar → Düzenle** ekranından seçin.
+
 ## 3. Adım adım kurulum (elle)
 
 PowerShell'i **Yönetici olarak** açın ve proje klasörüne geçin:
@@ -104,7 +113,7 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 | Servis durumu | `nssm status PlakaBariyer` |
 | Yeniden başlat | `nssm restart PlakaBariyer` |
 | Loglar | `data\logs\app.log` |
-| Yedek al | `backend\.venv\Scripts\python.exe -m app.tools.backup --with-images` (backend klasöründe) |
+| Yedek al (DB + fotoğraflar, takılı USB belleğe de kopyalar) | `deploy\windows\yedek-al.ps1` → sağ tık "PowerShell ile çalıştır" (elle: `backend\.venv\Scripts\python.exe -m app.tools.backup --with-images`, backend klasöründe) |
 | Güncelleme | Yeni kodu çekin, `deploy\windows\install.ps1` çalıştırın, servisi yeniden başlatın |
 
 Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.

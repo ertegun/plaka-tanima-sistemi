@@ -493,3 +493,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-11-30 | 0.6 | M4.7: USB HID röle sürücüsü (`relay.url: usb-hid[:kanal]`, hidapi). Gerçek USBRelay4 ile uygulama üzerinden manuel açma doğrulandı. |
 | 2026-11-30 | 0.7 | Manuel açma sebep sormadan tek tıkla; açılış anında kamera fotoğrafı kaydedilir. Yeni "Manuel Açma Raporu" ekranı (M6.9). |
 | 2026-11-30 | 0.8 | Kapı ayar ekranı: kamera tipi (IP/USB) ve bariyer açma cihazı (USB röle/ESP/sahte) seçimi, takılı USB röle algılama, kanal seçimi, "Röleyi dene". index.html önbelleğe alınmaz. |
+| 2026-11-30 | 0.9 | Tam internetsiz kurulum: `installers\indir.ps1` Python paketlerini (wheels), ALPR modellerini, NSSM ve derlenmiş arayüzü hazırlar; `deploy\windows\usb-paket.ps1` USB paketi üretir; install.ps1 bunları kullanır. hidapi kuruluma eklendi. `yedek-al.ps1` eklendi. |

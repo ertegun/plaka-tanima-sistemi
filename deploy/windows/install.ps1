@@ -23,10 +23,14 @@ Write-Host "Python: $py ($v)" -ForegroundColor Cyan
 Set-Location $Backend
 if (-not (Test-Path ".venv")) { & cmd /c "$py -m venv .venv"; if ($LASTEXITCODE) { throw "venv oluşturulamadı" } }
 $python = Join-Path $Backend ".venv\Scripts\python.exe"
-& $python -m pip install --upgrade pip --quiet
-$extras = $(if ($NoAlpr) { "" } elseif ($DirectML) { "[alpr-directml]" } else { "[alpr]" })
+# installers\wheels varsa (installers\indir.ps1 ile hazırlanır) internetsiz kur
+$wheels = Join-Path $Root "installers\wheels"
+$pipSrc = $(if (Test-Path $wheels) { @("--no-index", "--find-links", $wheels) } else { @() })
+if ($pipSrc) { Write-Host "İnternetsiz kurulum: $wheels" -ForegroundColor Cyan }
+& $python -m pip install --upgrade pip --quiet @pipSrc
+$extras = $(if ($NoAlpr) { "[usb-relay]" } elseif ($DirectML) { "[alpr-directml,usb-relay]" } else { "[alpr,usb-relay]" })
 Write-Host "Python paketleri kuruluyor..." -ForegroundColor Cyan
-& $python -m pip install -e ".$extras"
+& $python -m pip install @pipSrc -e ".$extras"
 if ($LASTEXITCODE -ne 0) { throw "Python paket kurulumu başarısız" }
 
 if (-not (Test-Path "config.yaml")) {
@@ -40,11 +44,23 @@ if (-not (Test-Path "config.yaml")) {
 }
 
 if (-not $NoAlpr) {
-    Write-Host "ALPR modelleri indiriliyor (ilk sefer)..." -ForegroundColor Cyan
+    # Paketle gelen modeller (installers\models) varsa indirmek yerine onları kullan
+    $pkgModels = Join-Path $Root "installers\models"
+    $models = Join-Path $Root "data\models"
+    if ((Test-Path $pkgModels) -and -not (Test-Path $models)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $models) | Out-Null
+        Copy-Item $pkgModels $models -Recurse
+    }
+    Write-Host "ALPR modelleri hazırlanıyor (yoksa indirilir)..." -ForegroundColor Cyan
     & $python -c "from app.core.config import load_settings; from app.vision.alpr import make_recognizer; s = load_settings(); r = make_recognizer(s.alpr, s.data_dir / 'models'); print('Model:', r.name)"
 }
 
 # ---------- React arayüzü ----------
+# Paketle derlenmiş gelmişse (dist var, node_modules yok) sahada derleme gerekmez
+if (-not $SkipFrontend -and (Test-Path (Join-Path $Frontend "dist\index.html")) -and -not (Test-Path (Join-Path $Frontend "node_modules"))) {
+    Write-Host "Arayüz hazır derlenmiş geldi (frontend\dist), derleme atlandı." -ForegroundColor Cyan
+    $SkipFrontend = $true
+}
 if (-not $SkipFrontend) {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "npm bulunamadı. Önce deploy\windows\on-kosullar.ps1 çalıştırın." }
     Set-Location $Frontend

@@ -7,7 +7,8 @@ $Python = Join-Path $Backend ".venv\Scripts\python.exe"
 if (-not (Test-Path $Python)) { throw "Önce deploy\windows\install.ps1 çalıştırın." }
 
 $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
-$nssm = (Get-Command nssm -ErrorAction SilentlyContinue).Source
+$bundled = Join-Path $PSScriptRoot "..\..\installers\nssm.exe"   # internetsiz paket (installers\indir.ps1)
+$nssm = $(if (Test-Path $bundled) { (Resolve-Path $bundled).Path } else { (Get-Command nssm -ErrorAction SilentlyContinue).Source })
 if (-not $nssm) {
     # winget yeni kurduysa PATH henüz güncellenmemiş olabilir: bilinen yerlere bak
     $cands = @("$env:LOCALAPPDATA\Microsoft\WinGet\Links\nssm.exe", "$env:ProgramData\chocolatey\bin\nssm.exe") +

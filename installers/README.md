@@ -18,6 +18,24 @@ Script her zaman resmi kaynaklardan (python.org, nodejs.org, Microsoft) **günce
 
 İndirilen sürümler `surumler.txt` dosyasına yazılır.
 
-`kurulum.cmd` dosyaları bu klasörde bulamazsa bu scripti kendisi çalıştırır. **İnternet olmayan bir bilgisayara** kurulum yapacaksanız, scripti önce internetli bir bilgisayarda çalıştırın, sonra proje klasörünü kopyalayın.
+`kurulum.cmd` dosyaları bu klasörde bulamazsa bu scripti kendisi çalıştırır.
+
+## İnternetsiz kurulum (saha)
+Script ayrıca sahada internet gerektiren her şeyi buraya hazırlar:
+
+| Ne | Nereye | Neden |
+|---|---|---|
+| NSSM (SHA256 doğrulanır) | `nssm.exe` | Windows servisi; `winget` gerekmez |
+| Python paketleri (fastapi, onnxruntime, opencv, hidapi…) | `wheels\` | `pip install --no-index` ile internetsiz kurulum (Python 3.13, 64 bit) |
+| ALPR modelleri | `models\` | Kurulumda `data\models`'e kopyalanır, indirilmez |
+| Derlenmiş arayüz | `..\frontend\dist` | Sahada Node.js/npm gerekmez |
+
+İnternetli PC'de tek komutla USB paketi:
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\windows\usb-paket.ps1 -Hedef E:\
+```
+`E:\plaka-tanima-sistemi` klasörünü sahadaki PC'ye kopyalayıp `kurulum.cmd`'yi çalıştırın. Pakete bu PC'nin veritabanı, fotoğrafları, `.venv`, `node_modules` ve `config.yaml` (gizli anahtar) girmez.
+
+> `install.ps1 -DirectML` seçeneği internetsiz çalışmaz (`onnxruntime-directml` pakete konmadı).
 
 > Kurulum dosyaları büyük (toplam ~80 MB) olduğu için `.gitignore` ile git dışında tutulur. Repoda saklamak isterseniz `.gitignore` dosyasındaki `installers/*.exe` ve `installers/*.msi` satırlarını silin.

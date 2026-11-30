@@ -24,6 +24,8 @@ installers/*.exe
 installers/*.msi
 installers/*.part
 installers/surumler.txt
+installers/wheels/
+installers/models/
 
 # PlatformIO
 firmware/esp-relay/.pio/
