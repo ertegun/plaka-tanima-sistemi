@@ -34,6 +34,18 @@ Kurulumda internet gerekir: Python paketleri, npm paketleri ve ALPR modelleri bi
 4. Tarayıcıda **http://localhost:8585** adresini açın.
 5. İlk admin parolası `data\ILK_ADMIN_PAROLASI.txt` dosyasındadır. Giriş yapın, **Ayarlar → Kullanıcılar** bölümünden kendi kullanıcınızı oluşturun ve bu dosyayı silin.
 
+### İnternetli sahaya git ile kurulum ve güncelleme (geliştirme aşaması)
+Derlenmiş arayüz (`frontend\dist`) depoda olduğundan sahada Node.js derlemesi gerekmez. Python paketleri ve ALPR modelleri internetten iner.
+
+1. Git'i kurun: `winget install -e --id Git.Git` (yeni bir PowerShell penceresi açın).
+2. Klonlayın (geliştirilen dal hangisiyse `-b` ile o dalı verin):
+   `git clone -b main https://github.com/ertegun/plaka-tanima-sistemi.git C:\plaka-tanima-sistemi`
+3. `C:\plaka-tanima-sistemi\kurulum.cmd`'ye çift tıklayın (yukarıdaki hızlı kurulumla aynı).
+
+**Güncelleme:** `guncelle.cmd`'ye çift tıklayın. Klasörde `.git` olduğu için betik zip aramaz, `git fetch` ile yeni commit'lere bakar ve varsa: servisi durdurur, veritabanını yedekler, `git merge --ff-only` ile kodu çeker, Python paketlerini kurar, servisi başlatır. Açılmazsa `git reset --hard` ile eski commit'e döner. Klasördeki izlenen dosyaları elle değiştirmeyin; değiştirilmişse güncelleme yapılmaz (`data\` ve `config.yaml` izlenmez, korunur).
+
+> Depo **herkese açık**: `config.yaml`, `data\` ve sahadan gelen `*.xlsx` gibi kişisel veriler asla commit edilmez (`.gitignore`). Geliştirme PC'sinde arayüzü değiştirdiyseniz commit'ten önce `npm run build` çalıştırıp `frontend\dist`'i de commit edin.
+
 ### İnternet olmayan sahaya kurulum ve güncelleme
 Paketler internetli geliştirme PC'sinde `deploy\windows\paket-yap.ps1` ile `paketler\` klasörüne zip olarak hazırlanır. Zip'lere **asla** girmeyenler: `data\` (veritabanı, fotoğraflar, kapı ayarları), `backend\config.yaml` (gizli anahtar), `.venv`, `node_modules`.
 
@@ -129,7 +141,7 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 | Loglar | `data\logs\app.log` |
 | Yedek al (DB + fotoğraflar, takılı USB belleğe de kopyalar) | `deploy\windows\yedek-al.ps1` → sağ tık "PowerShell ile çalıştır" (elle: `backend\.venv\Scripts\python.exe -m app.tools.backup --with-images`, backend klasöründe) |
 | MasterPTS abone listesini içe aktar (daire + araç) | `backend` klasöründe: `.venv\Scripts\python.exe -m app.tools.import_masterpts C:\yol\pts.xlsx` (önce `--dry-run` ile deneyin; tekrar çalıştırmak güvenli) |
-| Güncelleme | Yeni kodu çekin, `deploy\windows\install.ps1` çalıştırın, servisi yeniden başlatın |
+| Güncelleme | `guncelle.cmd` (git klonunda internetten, değilse zip ile; bkz. §2) |
 
 Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.
 

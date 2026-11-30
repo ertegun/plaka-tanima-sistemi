@@ -23,6 +23,7 @@ Emin olunamayan durumlar şüpheli kuyruğuna (web UI, ileride Telegram) düşer
 - Platforma özgü kod sadece `backend/app/platform/` katmanında. Yollar `pathlib`, ayarlar `config.yaml` + ortam değişkeni.
 - **Port 8585.** 8080 geliştiricinin PC'sinde dolu, kullanma.
 - Frontend **React + MUI (Vite, TypeScript)**. Derlenmiş `dist/` FastAPI tarafından servis edilir; Node.js sadece derleme için.
+- `frontend/dist/` geliştirme aşamasında **depoya commit edilir** (saha `guncelle.cmd` ile git'ten çeker). Frontend değişikliğini commit'lemeden önce `npm run build` çalıştır, `dist`'i de aynı commit'e ekle. Üretimde tekrar `.gitignore`'a alınacak.
 - Windows ön koşul kurulum dosyaları (Python, Node.js, VC++ Runtime) `installers/` altında tutulur; kurulum dokümanı `docs/KURULUM.md`.
 - ALPR modelleri `data/models` altında (servis SYSTEM hesabıyla çalışınca tekrar indirmesin).
 - Sistem internet olmadan tam çalışmalı. İnternet sadece opsiyonel özellikler (Telegram, mobil uzaktan açma) için.

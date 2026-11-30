@@ -1,5 +1,6 @@
-﻿# Sahadaki kurulumu güncelleme zip'iyle günceller (internet gerekmez). Kökteki guncelle.cmd yönetici olarak çağırır.
-#   guncelle.cmd               → kurulum klasöründeki ya da USB bellekteki en yeni plaka-guncelleme-*.zip
+﻿# Sahadaki kurulumu günceller. Kökteki guncelle.cmd yönetici olarak çağırır.
+#   guncelle.cmd               → kurulum git klonuysa (.git var) internetten git pull; değilse
+#                                kurulum klasöründeki ya da USB bellekteki en yeni plaka-guncelleme-*.zip (internet gerekmez)
 #   guncelle.cmd -Zip D:\x.zip → belirli bir zip
 #   guncelle.cmd -GeriAl       → bir önceki sürüme dön
 # Dokunulmayanlar: data\ (veritabanı, fotoğraflar, ayarlar), backend\config.yaml, backend\.venv (sadece paket güncellenir).
@@ -14,6 +15,20 @@ $Onceki = Join-Path $Root "onceki-surum"
 $Ayna = @("backend\app", "frontend\dist", "installers\wheels")
 
 function Get-Surum($dir) { $f = Join-Path $dir "SURUM.txt"; if (Test-Path $f) { (Get-Content $f -TotalCount 1).Trim() } else { "bilinmiyor" } }
+
+function Invoke-Git {   # safe.directory: klonu açan kullanıcıyla yönetici farklı görünürse git reddetmesin
+    $out = & git -c "safe.directory=$($Root -replace '\\', '/')" -C $Root @args
+    if ($LASTEXITCODE) { throw "git $($args -join ' ') başarısız" }
+    $out
+}
+
+function Backup-Db {
+    Write-Host "Veritabanı yedekleniyor..." -ForegroundColor Cyan
+    Push-Location (Join-Path $Root "backend"); $env:PYTHONUTF8 = "1"
+    & $Python -m app.tools.backup | Out-Host
+    Pop-Location
+    if ($LASTEXITCODE) { throw "Yedek alınamadı, güncelleme yapılmadı" }
+}
 
 function Copy-Kod($from, $to, [switch]$Hepsi) {
     foreach ($d in $Ayna) {
@@ -55,9 +70,12 @@ function Start-Uygulama([bool]$servisVar) {
 }
 
 function Install-Paketler {
-    Write-Host "Python paketleri (internetsiz)..." -ForegroundColor Cyan
+    # installers\wheels varsa (zip kurulumu) internetsiz, yoksa (git klonu) internetten
+    $wheels = Join-Path $Root "installers\wheels"
+    $pipSrc = $(if (Test-Path $wheels) { @("--no-index", "--find-links", $wheels) } else { @() })
+    Write-Host "Python paketleri$(if ($pipSrc) { ' (internetsiz)' })..." -ForegroundColor Cyan
     $extras = $(if (Test-Path (Join-Path $Root "data\models")) { "[alpr,usb-relay]" } else { "[usb-relay]" })
-    & $Python -m pip install -q --no-index --find-links (Join-Path $Root "installers\wheels") -e "$(Join-Path $Root 'backend')$extras"
+    & $Python -m pip install -q @pipSrc -e "$(Join-Path $Root 'backend')$extras"
     if ($LASTEXITCODE) { throw "Python paketleri kurulamadı" }
 }
 
@@ -66,12 +84,42 @@ try {
     $eski = Get-Surum $Root
 
     if ($GeriAl) {
-        if (-not (Test-Path $Onceki)) { throw "Geri alınacak önceki sürüm yok ($Onceki)" }
+        if (-not (Test-Path $Onceki)) { throw "Geri alınacak önceki sürüm yok ($Onceki). Git kurulumunda: git log ile commit'i bulun, git reset --hard <commit>, servisi yeniden başlatın" }
         $servisVar = Stop-Uygulama
         Copy-Kod $Onceki $Root
         Install-Paketler
         if (-not (Start-Uygulama $servisVar)) { throw "Önceki sürüm de açılmadı. Günlük: data\logs" }
         Write-Host "Geri alındı: $eski → $(Get-Surum $Root)" -ForegroundColor Green
+        exit 0
+    }
+
+    if (-not $Zip -and (Test-Path (Join-Path $Root ".git"))) {   # git klonu: internetten çek
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw "git bulunamadı (winget install Git.Git)" }
+        # Geri dönüş reset --hard ile yapıldığından izlenen dosyada yerel değişiklik olmamalı (data\ ve config.yaml izlenmez)
+        if (Invoke-Git status --porcelain --untracked-files=no) { throw "Kurulum klasöründe elle değiştirilmiş dosyalar var (git status). Güncelleme yapılmadı." }
+        Write-Host "Güncellemeler kontrol ediliyor (git fetch)..." -ForegroundColor Cyan
+        Invoke-Git fetch -q
+        $eskiC = Invoke-Git rev-parse --short HEAD
+        $yeniC = Invoke-Git rev-parse --short "@{u}"
+        if ($eskiC -eq $yeniC) { Write-Host "Zaten güncel ($eskiC)." -ForegroundColor Green; exit 0 }
+        Invoke-Git log --oneline "HEAD..@{u}" | Out-Host
+
+        $servisVar = Stop-Uygulama
+        Backup-Db
+        try {
+            Invoke-Git merge -q --ff-only "@{u}"
+            Install-Paketler
+            if (-not (Start-Uygulama $servisVar)) { throw "Yeni sürüm açılmadı" }
+        }
+        catch {
+            Write-Host "$_ — eski sürüme ($eskiC) dönülüyor..." -ForegroundColor Red
+            try { Stop-Uygulama | Out-Null } catch {}
+            Invoke-Git reset -q --hard $eskiC
+            Install-Paketler
+            if (Start-Uygulama $servisVar) { throw "Güncelleme yapılmadı, eski sürüm ($eskiC) yerinde. Günlük: data\logs" }
+            throw "Geri alma da açılmadı! Günlük: data\logs"
+        }
+        Write-Host "Güncelleme tamam: $eskiC → $yeniC" -ForegroundColor Green
         exit 0
     }
 
@@ -92,11 +140,7 @@ try {
     Write-Host "Sürüm: $eski → $yeni"
 
     $servisVar = Stop-Uygulama
-    Write-Host "Veritabanı yedekleniyor..." -ForegroundColor Cyan
-    Push-Location (Join-Path $Root "backend"); $env:PYTHONUTF8 = "1"
-    & $Python -m app.tools.backup | Out-Host
-    Pop-Location
-    if ($LASTEXITCODE) { throw "Yedek alınamadı, güncelleme yapılmadı" }
+    Backup-Db
 
     Write-Host "Eski sürüm saklanıyor: onceki-surum\" -ForegroundColor Cyan
     Copy-Kod $Root $Onceki
