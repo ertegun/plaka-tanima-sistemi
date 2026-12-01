@@ -1,0 +1,117 @@
+"""Karar motoru (M3): puanlama + sert kurallar (R1–R6) + üç bantlı karar.
+
+Saf mantık: DB'ye ve donanıma dokunmaz, böylece kayıtlı olaylar tekrar
+oynatılarak (replay) test edilebilir.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ..core.config import DecisionCfg, GateCfg
+from ..matching import Candidate, Match, rank
+from ..matching.plate import is_valid_tr
+from ..vision.types import VoteResult
+
+AUTO_OPEN = "auto_open"
+SUSPICIOUS = "suspicious"
+DENIED = "denied"
+LOGGED = "logged"          # tanındı ama açma gerekmiyor (çıkış, cooldown vb.)
+
+
+@dataclass
+class Context:
+    gate: GateCfg
+    now: float
+    last_open_ts: float | None = None
+    last_open_ref: tuple[str, int | None] | None = None   # (kind, ref_id)
+    inside: set[int] = field(default_factory=set)          # içerideki vehicle_id'ler
+    direction: str = "entry"                               # bu geçişin yönü: entry | exit
+
+
+@dataclass
+class Decision:
+    action: str
+    score: float
+    match: Match | None
+    reasons: dict
+    top: list[Match]
+
+    @property
+    def candidate(self) -> Candidate | None:
+        return self.match.candidate if self.match else None
+
+
+def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx: Context) -> Decision:
+    reasons: dict = {"read": vote.text, "consistency": vote.consistency, "n_reads": vote.n_reads,
+                     "valid_tr_format": is_valid_tr(vote.text), "rules": []}
+
+    pool = list(candidates)
+    # Anti-passback: girişte zaten içerideki araç aday olamaz
+    if cfg.anti_passback and ctx.direction == "entry":
+        excluded = [c.plate for c in pool if c.vehicle_id in ctx.inside]
+        if excluded:
+            reasons["rules"].append({"rule": "anti_passback", "excluded": excluded})
+        pool = [c for c in pool if c.vehicle_id not in ctx.inside]
+
+    top = rank(vote.text, pool, vote.char_confs, top_n=5)
+    reasons["top"] = [{"plate": m.candidate.plate, "kind": m.candidate.kind,
+                       "sim": round(m.similarity, 4), "exact": m.exact_matches} for m in top]
+    if not top:
+        reasons["rules"].append({"rule": "no_candidates"})
+        return Decision(DENIED, 0.0, None, reasons, top)
+
+    best = top[0]
+    w = cfg.weights
+    w_ocr, w_cons = w.get("ocr", 0.75), w.get("consistency", 0.25)
+    score = (w_ocr * best.similarity + w_cons * vote.consistency) / max(1e-9, w_ocr + w_cons)
+    reasons["score_parts"] = {"ocr": round(best.similarity, 4), "consistency": vote.consistency}
+
+    # Eşikler (araç/misafir bazında override)
+    t_high = cfg.t_high
+    if best.candidate.kind == "guest" and cfg.guest_t_high is not None:
+        t_high = cfg.guest_t_high
+    if best.candidate.t_high_override is not None:
+        t_high = best.candidate.t_high_override
+    reasons["thresholds"] = {"t_high": t_high, "t_low": cfg.t_low}
+
+    if score >= t_high:
+        action = AUTO_OPEN
+    elif score >= cfg.t_low:
+        action = SUSPICIOUS
+    else:
+        action = DENIED
+
+    def demote(rule: str, **kw) -> None:
+        nonlocal action
+        reasons["rules"].append({"rule": rule, **kw})
+        if action == AUTO_OPEN:
+            action = SUSPICIOUS
+
+    # R1 — minimum OCR kanıtı
+    if best.exact_matches < cfg.min_matching_chars:
+        demote("R1_min_chars", exact=best.exact_matches, need=cfg.min_matching_chars)
+    if cfg.require_city_code and not best.city_ok:
+        demote("R1_city_code")
+    # R2 — iki aday birbirine çok yakınsa (aynı plakanın tekrar kayıtları hariç)
+    rival = next((m for m in top[1:] if m.candidate.plate != best.candidate.plate), None)
+    if rival is not None:
+        margin = best.similarity - rival.similarity
+        reasons["margin"] = round(margin, 4)
+        if margin < cfg.margin_min:
+            demote("R2_margin", rival=rival.candidate.plate, margin=round(margin, 4))
+    # R3 — davranış/görünüm sinyalleri tek başına açamaz: şu an puana dahil değiller.
+    # R4/R5 — süresi geçmiş misafir ve pasif araçlar aday listesine hiç alınmaz (servis katmanı).
+
+    # Yön: çıkışta açma kapalıysa sadece kayıt
+    if ctx.direction == "exit" and not ctx.gate.open_on_exit and action != DENIED:
+        reasons["rules"].append({"rule": "exit_log_only"})
+        action = LOGGED
+
+    # R6 — cooldown: aynı kapıda kısa süre içinde ikinci açma
+    if action == AUTO_OPEN and ctx.last_open_ts is not None \
+            and ctx.now - ctx.last_open_ts < cfg.cooldown_s:
+        same = ctx.last_open_ref == (best.candidate.kind, best.candidate.ref_id)
+        reasons["rules"].append({"rule": "R6_cooldown", "same_vehicle": same})
+        action = LOGGED if same else SUSPICIOUS
+
+    return Decision(action, round(score, 4), best, reasons, top)

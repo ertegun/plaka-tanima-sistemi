@@ -1,0 +1,225 @@
+"""Geçiş işleyici: oylanmış okuma → aday listesi → karar → röle → kayıt → yayın.
+
+Kamera hattı, simülasyon ucu ve görsel yükleme aynı yolu kullanır.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from sqlmodel import Session, select
+
+from ..core.config import GateCfg, Settings
+from ..db.models import AuditLog, Event, FrameRead, GuestPass, Label, Presence, Vehicle, utcnow
+from ..db.session import session_scope
+from ..decision.engine import AUTO_OPEN, LOGGED, SUSPICIOUS, Context, Decision, decide
+from ..matching import Candidate, normalize
+from ..relay.client import BaseRelay, make_relay
+from ..vision.types import PlateRead, VoteResult
+from .bus import bus
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class GateState:
+    cfg: GateCfg
+    relay: BaseRelay
+    last_open_ts: float | None = None
+    last_open_ref: tuple[str, int | None] | None = None
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    camera_online: bool = False
+    last_event_id: int | None = None
+
+
+def event_dict(e: Event) -> dict:
+    return e.model_dump(mode="json")
+
+
+class Processor:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.gates: dict[str, GateState] = {
+            g.id: GateState(cfg=g, relay=make_relay(g.relay)) for g in settings.gates
+        }
+
+    # ---------- aday listesi (R4, R5) ----------
+    def load_candidates(self, s: Session, now: datetime | None = None) -> list[Candidate]:
+        now = now or utcnow()
+        out: list[Candidate] = []
+        for v in s.exec(select(Vehicle).where(Vehicle.active == True)):
+            out.append(Candidate(v.plate, kind="vehicle", ref_id=v.id, vehicle_id=v.id,
+                                 t_high_override=v.t_high_override, meta={"unit_id": v.unit_id}))
+        for gp in s.exec(select(GuestPass).where(GuestPass.status.in_(["active", "inside"]))):
+            if gp.valid_from and gp.valid_from > now:
+                continue
+            if gp.valid_to and gp.valid_to < now:
+                gp.status = "expired"
+                s.add(gp)
+                continue
+            out.append(Candidate(gp.plate, kind="guest", ref_id=gp.id,
+                                 meta={"unit_id": gp.unit_id, "guest_kind": gp.kind,
+                                       "status": gp.status}))
+        s.commit()
+        return out
+
+    def _inside(self, s: Session) -> set[int]:
+        return {p.vehicle_id for p in s.exec(select(Presence).where(Presence.state == "inside"))}
+
+    # ---------- ana akış ----------
+    def process(self, gate_id: str, vote: VoteResult, reads: list[PlateRead] | None = None,
+                frame=None, crop=None, direction: str | None = None) -> Event:
+        gs = self.gates[gate_id]
+        g = gs.cfg
+        if direction is None:
+            if g.direction == "both":
+                direction = "exit" if vote.direction == "leave" else "entry"
+            else:
+                direction = "exit" if g.direction == "exit" else "entry"
+
+        with gs.lock, session_scope() as s:
+            cands = self.load_candidates(s)
+            ctx = Context(gate=g, now=time.time(), last_open_ts=gs.last_open_ts,
+                          last_open_ref=gs.last_open_ref, inside=self._inside(s), direction=direction)
+            d = decide(vote, cands, self.settings.decision, ctx)
+            self._guest_rules(d, direction)
+
+            ev = Event(gate_id=g.id, direction=direction, read_text=vote.text, score=d.score,
+                       decision=d.action, reasons=d.reasons,
+                       resolved=d.action != SUSPICIOUS)
+            if d.candidate:
+                c = d.candidate
+                ev.candidate_kind, ev.candidate_ref_id = c.kind, c.ref_id
+                ev.candidate_plate, ev.vehicle_id = c.plate, c.vehicle_id
+            s.add(ev)
+            s.commit()
+            s.refresh(ev)
+
+            for r in reads or []:
+                s.add(FrameRead(event_id=ev.id, frame_idx=r.frame_idx, text=r.text,
+                                char_confs=r.char_confs, box=list(r.box) if r.box else None))
+            ev.snapshot_path, ev.crop_path = self._save_images(ev, frame, crop)
+
+            if d.action == AUTO_OPEN:
+                res = gs.relay.open(g.relay.pulse_ms)
+                ev.relay_ok = res.ok
+                if not res.ok:
+                    ev.reasons = {**ev.reasons, "relay_error": res.detail}
+                gs.last_open_ts, gs.last_open_ref = time.time(), (d.candidate.kind, d.candidate.ref_id)
+            if d.action in (AUTO_OPEN, LOGGED) and d.candidate:
+                self._after_pass(s, d.candidate, direction)
+            s.add(ev)
+            s.commit()
+            s.refresh(ev)
+            gs.last_event_id = ev.id
+
+        log.info("[%s] %s → %s (%.2f) %s", g.id, vote.text, d.action, d.score,
+                 d.candidate.plate if d.candidate else "-")
+        bus.publish("event", event_dict(ev))
+        return ev
+
+    def _guest_rules(self, d: Decision, direction: str) -> None:
+        c = d.candidate
+        if not c or c.kind != "guest":
+            return
+        if direction == "entry" and c.meta.get("guest_kind") == "single" \
+                and c.meta.get("status") == "inside" and d.action == AUTO_OPEN:
+            d.action = SUSPICIOUS
+            d.reasons["rules"].append({"rule": "guest_single_already_inside"})
+
+    def _after_pass(self, s: Session, c: Candidate, direction: str) -> None:
+        if c.kind == "vehicle" and c.vehicle_id:
+            p = s.get(Presence, c.vehicle_id) or Presence(vehicle_id=c.vehicle_id)
+            p.state = "inside" if direction == "entry" else "outside"
+            p.changed_at = utcnow()
+            s.add(p)
+        elif c.kind == "guest" and c.ref_id:
+            gp = s.get(GuestPass, c.ref_id)
+            if not gp:
+                return
+            if gp.kind == "single":
+                gp.status = "inside" if direction == "entry" else "used"
+            elif direction == "entry" and gp.remaining_uses is not None:
+                gp.remaining_uses -= 1
+                if gp.remaining_uses <= 0:
+                    gp.status = "used"
+            s.add(gp)
+
+    def _save_images(self, ev: Event, frame, crop) -> tuple[str | None, str | None]:
+        if frame is None and crop is None:
+            return None, None
+        try:
+            import cv2
+        except ImportError:  # pragma: no cover
+            return None, None
+        day = ev.ts.strftime("%Y/%m/%d")
+        folder = self.settings.images_dir / day
+        folder.mkdir(parents=True, exist_ok=True)
+        out: list[str | None] = []
+        for img, suffix in ((frame, "full"), (crop, "plate")):
+            if img is None:
+                out.append(None)
+                continue
+            rel = Path(day) / f"{ev.id}_{suffix}.jpg"
+            ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            if ok:
+                (self.settings.images_dir / rel).write_bytes(buf.tobytes())
+                out.append(rel.as_posix())
+            else:
+                out.append(None)
+        return out[0], out[1]
+
+    # ---------- kullanıcı eylemleri ----------
+    def resolve(self, event_id: int, approve: bool, user: str, user_id: int | None,
+                source: str = "queue", true_plate: str | None = None) -> Event:
+        with session_scope() as s:
+            ev = s.get(Event, event_id)
+            if ev is None:
+                raise KeyError(event_id)
+            gs = self.gates.get(ev.gate_id)
+            if approve:
+                if gs:
+                    res = gs.relay.open(gs.cfg.relay.pulse_ms)
+                    ev.relay_ok = res.ok
+                    gs.last_open_ts, gs.last_open_ref = time.time(), (ev.candidate_kind, ev.candidate_ref_id)
+                ev.decision = "manual_open"
+                if ev.candidate_plate:
+                    c = Candidate(ev.candidate_plate, kind=ev.candidate_kind or "vehicle",
+                                  ref_id=ev.candidate_ref_id, vehicle_id=ev.vehicle_id)
+                    self._after_pass(s, c, ev.direction)
+            ev.resolved = True
+            ev.decided_by = user
+            s.add(ev)
+            s.add(Label(event_id=ev.id, vote="yes" if approve else "no", source=source,
+                        user_id=user_id, true_plate=normalize(true_plate) if true_plate else
+                        (ev.candidate_plate if approve else None),
+                        true_vehicle_id=ev.vehicle_id if approve else None))
+            s.add(AuditLog(user=user, action="approve" if approve else "reject",
+                           target=f"event:{ev.id}", detail={"gate": ev.gate_id}))
+            s.commit()
+            s.refresh(ev)
+        bus.publish("event", event_dict(ev))
+        return ev
+
+    def manual_open(self, gate_id: str, user: str, reason: str = "", frame=None) -> Event:
+        gs = self.gates[gate_id]
+        res = gs.relay.open(gs.cfg.relay.pulse_ms)
+        gs.last_open_ts, gs.last_open_ref = time.time(), ("manual", None)
+        with session_scope() as s:
+            ev = Event(gate_id=gate_id, decision="manual_open", decided_by=user, relay_ok=res.ok,
+                       note=reason, reasons={"manual": True, "relay": res.detail})
+            s.add(ev)
+            s.add(AuditLog(user=user, action="manual_open", target=f"gate:{gate_id}",
+                           detail={"reason": reason, "ok": res.ok}))
+            s.commit()
+            s.refresh(ev)
+            ev.snapshot_path, _ = self._save_images(ev, frame, None)
+            s.add(ev)
+            s.commit()
+            s.refresh(ev)
+        bus.publish("event", event_dict(ev))
+        return ev

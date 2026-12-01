@@ -1,0 +1,132 @@
+"""Uçtan uca API testi: mock röle + simülasyon ucu ile kamera olmadan tam akış."""
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import GateCfg, RelayCfg, Settings
+from app.main import create_app
+from app.vision.alpr import Recognizer
+
+
+@pytest.fixture()
+def client(tmp_path):
+    s = Settings(data_dir=tmp_path, secret_key="test",
+                 gates=[GateCfg(id="giris", name="Giriş", relay=RelayCfg(url="mock")),
+                        GateCfg(id="cikis", name="Çıkış", direction="exit",
+                                relay=RelayCfg(url="mock"))])
+    app = create_app(s, recognizer=Recognizer(), start_workers=False)
+    with TestClient(app) as c:
+        pw = (tmp_path / "ILK_ADMIN_PAROLASI.txt").read_text().split("parola: ")[1].split()[0]
+        r = c.post("/api/auth/login", json={"username": "admin", "password": pw})
+        assert r.status_code == 200
+        c.app_ref = app
+        yield c
+
+
+def _sim(c, text, gate="giris", conf=0.95, n=6):
+    r = c.post("/api/dev/simulate", json={"gate_id": gate, "reads": [{"text": text, "conf": conf}] * n})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_auth_required():
+    import pathlib
+    import tempfile
+
+    from app.core.config import Settings as S
+    d = pathlib.Path(tempfile.mkdtemp())
+    app = create_app(S(data_dir=d), recognizer=Recognizer(), start_workers=False)
+    with TestClient(app) as c:
+        assert c.get("/api/vehicles").status_code == 401
+
+
+def test_full_flow(client):
+    c = client
+    unit = c.post("/api/units", json={"block": "A", "number": "12", "owner_name": "Test"}).json()
+    v = c.post("/api/vehicles", json={"plate": "34 abc 123", "unit_id": unit["id"]}).json()
+    assert v["plate"] == "34ABC123"
+    assert c.post("/api/vehicles", json={"plate": "34ABC123"}).status_code == 409
+
+    relay = c.app_ref.state.processor.gates["giris"].relay
+
+    # 1) Kayıtlı araç, bir karakteri karışık okunmuş → otomatik açılır
+    ev = _sim(c, "34A8C123")
+    assert ev["decision"] == "auto_open"
+    assert ev["vehicle_id"] == v["id"]
+    assert len(relay.calls) == 1
+
+    # 2) Tanınmayan araç → reddedilir, röle çalışmaz
+    ev = _sim(c, "16PQR901")
+    assert ev["decision"] == "denied"
+    assert len(relay.calls) == 1
+
+    # 2b) Aynı araç cooldown süresinde tekrar → sadece kayıt (R6)
+    ev = _sim(c, "34ABC123")
+    assert ev["decision"] == "logged"
+    c.app_ref.state.processor.gates["giris"].last_open_ts = None
+
+    # 3) Çok kötü okuma → şüpheli kuyruğu, onayla açılır ve etiket oluşur
+    ev = _sim(c, "3?A?C1?3", conf=0.4)
+    assert ev["decision"] in ("suspicious", "denied")
+    if ev["decision"] == "suspicious":
+        q = c.get("/api/queue").json()
+        assert any(e["id"] == ev["id"] for e in q)
+        r = c.post(f"/api/events/{ev['id']}/resolve", json={"approve": True}).json()
+        assert r["decision"] == "manual_open"
+        assert len(relay.calls) == 2
+
+    # 4) Çıkış kapısı: sadece kayıt
+    ev = _sim(c, "34ABC123", gate="cikis")
+    assert ev["decision"] == "logged"
+
+    # 5) Manuel açma
+    r = c.post("/api/gates/giris/open", json={}).json()       # sebep sorulmaz
+    assert r["decision"] == "manual_open" and r["relay_ok"]
+    import numpy as np  # kamera karesi varsa kaydedilir
+    c.app_ref.state.workers["giris"] = type("W", (), {"snapshot": lambda self: np.zeros((48, 64, 3), np.uint8)})()
+    r = c.post("/api/gates/giris/open", json={}).json()
+    assert r["snapshot_path"] and c.get(f"/api/images/{r['snapshot_path']}").status_code == 200
+    del c.app_ref.state.workers["giris"]
+
+    # 6) Etiketleme
+    evs = c.get("/api/events", params={"unlabeled": True}).json()
+    assert evs["total"] >= 1
+    eid = evs["items"][0]["id"]
+    assert c.post(f"/api/events/{eid}/label", json={"vote": "fix", "true_plate": "34ABC123"}).status_code == 200
+    st = c.get("/api/labels/stats").json()
+    assert st["labeled"] >= 1
+
+    vs = c.get("/api/vehicles").json()
+    assert vs[0]["presence"] in ("inside", "outside")
+
+
+def test_guest_single_use(client):
+    c = client
+    g = c.post("/api/guests", json={"plate": "06 XY 4512", "kind": "single", "hours": 4}).json()
+    assert g["status"] == "active"
+    ev = _sim(c, "06XY4512")
+    assert ev["decision"] == "auto_open"            # misafir eşiği 0.85, tam okuma geçer
+    guests = c.get("/api/guests").json()
+    assert guests[0]["status"] == "inside"
+    ev2 = _sim(c, "06XY4512")
+    assert ev2["decision"] != "auto_open"           # tek seferlik: ikinci giriş açılmaz
+    _sim(c, "06XY4512", gate="cikis")
+    assert c.get("/api/guests", params={"all": True}).json()[0]["status"] == "used"
+
+
+def test_decision_settings(client):
+    c = client
+    d = c.get("/api/settings/decision").json()
+    d["t_high"] = 0.9
+    assert c.put("/api/settings/decision", json=d).status_code == 200
+    d["t_low"] = 0.95
+    assert c.put("/api/settings/decision", json=d).status_code == 400
+
+
+def test_websocket_receives_event(client):
+    c = client
+    c.post("/api/vehicles", json={"plate": "34KLM777"})
+    with c.websocket_connect("/api/ws") as ws:
+        _sim(c, "34KLM777")
+        msg = ws.receive_json()
+        assert msg["type"] == "event"
+        assert msg["data"]["read_text"] == "34KLM777"

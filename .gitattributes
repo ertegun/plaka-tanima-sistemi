@@ -1,2 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows scriptleri her zaman CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# İkili dosyalar
+*.exe binary
+*.msi binary
+*.onnx binary

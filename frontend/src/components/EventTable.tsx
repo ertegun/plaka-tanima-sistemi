@@ -1,0 +1,39 @@
+import { Table, TableBody, TableCell, TableHead, TableRow } from "@mui/material";
+import { DIRECTION_LABEL, fmtTime, type EventItem } from "../api";
+import { DecisionChip, Plate, ReadText, Thumb } from "./common";
+
+export default function EventTable({ items, onOpen, dense }: { items: EventItem[]; onOpen: (id: number) => void; dense?: boolean }) {
+  return (
+    <Table size={dense ? "small" : "medium"} stickyHeader>
+      <TableHead>
+        <TableRow>
+          <TableCell>Zaman</TableCell>
+          <TableCell>Kapı</TableCell>
+          <TableCell>Yön</TableCell>
+          <TableCell>Okunan</TableCell>
+          <TableCell>Eşleşen</TableCell>
+          <TableCell align="right">Puan</TableCell>
+          <TableCell>Karar</TableCell>
+          <TableCell>Plaka görüntüsü</TableCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {items.map((e) => (
+          <TableRow key={e.id} hover sx={{ cursor: "pointer" }} onClick={() => onOpen(e.id)}>
+            <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtTime(e.ts)}</TableCell>
+            <TableCell>{e.gate_id}</TableCell>
+            <TableCell>{DIRECTION_LABEL[e.direction] ?? e.direction}</TableCell>
+            <TableCell><ReadText value={e.read_text} /></TableCell>
+            <TableCell><Plate value={e.candidate_plate} size="sm" /></TableCell>
+            <TableCell align="right">{e.score ? e.score.toFixed(2) : ""}</TableCell>
+            <TableCell><DecisionChip value={e.decision} /></TableCell>
+            <TableCell><Thumb path={e.crop_path} height={36} /></TableCell>
+          </TableRow>
+        ))}
+        {items.length === 0 && (
+          <TableRow><TableCell colSpan={8} sx={{ color: "text.secondary", textAlign: "center", py: 4 }}>Kayıt yok</TableCell></TableRow>
+        )}
+      </TableBody>
+    </Table>
+  );
+}

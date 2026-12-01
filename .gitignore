@@ -1,0 +1,44 @@
+# Çalışma verisi
+data/*
+!data/.gitkeep
+
+# Yapılandırma (sırlar içerir)
+backend/config.yaml
+firmware/esp-relay/src/config.h
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Arayüz
+frontend/node_modules/
+# frontend/dist/ geliştirme aşamasında commit edilir (saha git pull ile güncellenir, Node gerekmez)
+*.tsbuildinfo
+
+# Kurulum dosyaları (installers/indir.ps1 ile indirilir)
+installers/*.exe
+installers/*.msi
+installers/*.part
+installers/surumler.txt
+installers/wheels/
+installers/models/
+
+# PlatformIO
+firmware/esp-relay/.pio/
+
+# Editör / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Sahaya götürülecek zip paketleri (deploy/windows/paket-yap.ps1)
+paketler/
+onceki-surum/
+
+# Sahadan gelen kişisel veri (MasterPTS abone listesi vb.)
+/*.xlsx
