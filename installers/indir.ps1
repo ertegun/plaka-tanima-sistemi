@@ -12,13 +12,15 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest'i çok hızlandırır
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Dir = $PSScriptRoot
+# Eski Windows 10'daki curl 7.55 --retry-all-errors'u tanımıyor (7.71+); yoksa onsuz dener
+$RetryAll = @(if ((& curl.exe --help all 2>$null) -match "retry-all-errors") { "--retry-all-errors" })
 
 function Get-File($url, $name) {
     $out = Join-Path $Dir $name
     if ((Test-Path $out) -and -not $Force) { Write-Host "  zaten var: $name" -ForegroundColor DarkGray; return $out }
     Write-Host "  indiriliyor: $url"
     # curl.exe (Windows 10+ içinde gelir): nssm.cc gibi ara ara 503 dönen sunucularda yeniden dener
-    & curl.exe -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$out.part" $url
+    & curl.exe -fsSL --retry 6 @RetryAll --retry-delay 5 -o "$out.part" $url
     if ($LASTEXITCODE) { Remove-Item "$out.part" -Force -ErrorAction SilentlyContinue; throw "İndirilemedi: $url (curl $LASTEXITCODE)" }
     Move-Item "$out.part" $out -Force
     return $out
@@ -47,12 +49,11 @@ $versions = [regex]::Matches($listing, "href=""($esc\.\d+)/""") | ForEach-Object
 $pyFile = $null
 foreach ($v in $versions) {
     $name = "python-$v-amd64.exe"
-    try {
-        Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$v/$name" -Method Head -UseBasicParsing | Out-Null
-        $pyFile = Get-File "https://www.python.org/ftp/python/$v/$name" $name
-        Remove-Old "python-*-amd64.exe" $name
-        break
-    } catch { continue }   # bu sürümün Windows kurulum dosyası yok (sadece kaynak kod sürümü)
+    try { Invoke-WebRequest -Uri "https://www.python.org/ftp/python/$v/$name" -Method Head -UseBasicParsing | Out-Null }
+    catch { continue }   # bu sürümün Windows kurulum dosyası yok (sadece kaynak kod sürümü)
+    $pyFile = Get-File "https://www.python.org/ftp/python/$v/$name" $name   # indirme hatası yutulmasın
+    Remove-Old "python-*-amd64.exe" $name
+    break
 }
 if (-not $pyFile) { throw "Python $PythonSeries için Windows kurulum dosyası bulunamadı" }
 Assert-Signed $pyFile "Python Software Foundation"
