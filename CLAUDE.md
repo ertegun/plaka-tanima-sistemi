@@ -63,7 +63,10 @@ Sahada zaten çalışan **ticari bir PTS** var. Ona dokunulmayacak, bizim sistem
 - Bağlantı: rölenin **COM–NO** çıkışı bariyer kartının **OPEN/START/PUSH** girişine, mevcut PTS rölesine **paralel** (ikisi de kuru kontak, birbirini etkilemez). 0.5–1 sn darbe.
 - Bağlamadan önce: enerjiyi kes, mevcut kabloların fotoğrafını çek, multimetreyle OPEN girişindeki gerilimi ölç (genelde 12/24V). Fotosel gibi güvenlik girişlerine dokunma.
 - Geliştiricinin elinde: havya seti, multimetre, boşta bir **Banana Pi M1** (plaka tanımaya yetmez; gerekirse sadece ağ üzerinden röle kontrolcüsü olarak kullanılabilir — yedek seçenek).
-- Ayrıntılı bağlantı için sahadan fotoğraflar bekleniyor (röle kutusu + bariyer kartı klemensleri).
+- **Mevcut PTS röle kutusu** (fotoğraflar 2026-11-30): 3 röleli (önde START1-3 / STOP1-3 LED'leri), ayrı 12V adaptörle beslenir, PTS PC'ye USB-RS232 çevirici + DB9 ile bağlı. Klemens etiketi: 1 No3, 2 Com3, 3 Nc3, 4 No2, 5 Com2, 6 Nc2, 7 No1, 8 Com1, 9 Nc1, 13 Vcc+, 14 Gnd, 18 Rx2, 19 Tx2, 20 Gnd, 24 In4, 25 In3, 26 In2, 27 In1.
+  - Plan: bizim USB rölenin (USBRelay4, HID) kanal COM/NO'su, bariyere giden kanalın **Com/No** klemenslerine paralel. Hangi kanalın hangi bariyer olduğu LED'lerden henüz belirlenmedi; kabloların No'da mı Nc'de mi olduğu ve gerilim ölçülmedi.
+- Bariyer kartı klemens fotoğrafları hâlâ yok.
+- **Sahadaki PC** (Görev Yöneticisi, 2026-11-30): i5-6400 4 çekirdek, **4 GB DDR3 (tek yuva dolu)**, WD 500 GB **HDD sürekli %85–100 meşgul**, Intel HD 530, Windows 10 (etkinleştirilmemiş). Üzerinde **MasterPTS** çalışıyor (2 IP kamera, IR destekli), yavaş. RAM %59 dolu (1,7 GB boş) → asıl darboğaz disk; önce SSD, sonra RAM. Skylake + DDR3 kart → büyük ihtimalle **DDR3L (1,35 V)** gerekir, mevcut modülle aynı hız/voltaj alınmalı. Ethernet trafiği 0 göründü — kameraların hangi karttan geldiği teyit edilecek.
 
 ### Sunucu
 - **Laptop sadece test için.** PTS'li PC'ye sürekli yazılım kurulmayacak.

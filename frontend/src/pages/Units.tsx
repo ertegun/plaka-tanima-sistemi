@@ -33,9 +33,9 @@ export default function Units() {
     if (r) { setForm(null); load(); }
   };
   const { sorted, head } = useSort(list, {
-    block: (u) => `${u.block} ${u.number}`.trim(), number: (u) => `${u.number} ${u.block}`,
+    unit: (u) => `${u.block} ${u.number}`.trim(),
     owner: (u) => u.owner_name, phone: (u) => u.phone, cars: (u) => u.vehicle_count ?? 0,
-  }, "block");
+  }, "unit");
   const upd = (p: Partial<Form>) => setForm((x) => (x ? { ...x, ...p } : x));
 
   return (
@@ -46,16 +46,16 @@ export default function Units() {
           {isAdmin && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ ...EMPTY })}>Daire ekle</Button>}
         </Stack>
         <Table size="small">
-          <TableHead><TableRow>{head("block", "Blok")}{head("number", "No")}{head("owner", "Sahip")}{head("phone", "Telefon")}{head("cars", "Araç")}<TableCell /></TableRow></TableHead>
+          <TableHead><TableRow>{head("unit", "Daire")}{head("owner", "Sahip")}{head("phone", "Telefon")}{head("cars", "Araç")}<TableCell /></TableRow></TableHead>
           <TableBody>
             {sorted.map((u) => (
               <TableRow key={u.id} hover>
-                <TableCell>{u.block}</TableCell><TableCell>{u.number}</TableCell><TableCell>{u.owner_name}</TableCell>
+                <TableCell>{`${u.block} ${u.number}`.trim()}</TableCell><TableCell>{u.owner_name}</TableCell>
                 <TableCell>{u.phone}</TableCell><TableCell>{u.vehicle_count}</TableCell>
                 <TableCell align="right">{isAdmin && <IconButton size="small" onClick={() => setForm({ ...u })}><EditIcon fontSize="small" /></IconButton>}</TableCell>
               </TableRow>
             ))}
-            {list.length === 0 && <TableRow><TableCell colSpan={6} sx={{ textAlign: "center", color: "text.secondary", py: 4 }}>Daire yok</TableCell></TableRow>}
+            {list.length === 0 && <TableRow><TableCell colSpan={5} sx={{ textAlign: "center", color: "text.secondary", py: 4 }}>Daire yok</TableCell></TableRow>}
           </TableBody>
         </Table>
       </CardContent>
