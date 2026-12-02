@@ -46,7 +46,7 @@ Sahada zaten çalışan **ticari bir PTS** var. Ona dokunulmayacak, bizim sistem
 
 - PTS bir Windows PC'de çalışıyor. PC'nin **RS232** portu küçük siyah bir röle kutusuna gidiyor (üstünde 1–2 LED, klemensler). Bariyer açılırken kutudan tık sesi geliyor → bariyeri tetikleyen kutu bu.
 - **2 IP kamera**, akılsız (unmanaged) bir switch ile PTS PC'ye bağlı.
-- Kamera IP'leri **sabit: `192.168.1.50` ve `192.168.1.51`** (ONVIF tool ile elle atanmış). Ağda **DHCP yok**, modem/internet yok (izole ağ).
+- Kamera IP'leri **sabit: `192.168.1.51` ve `192.168.1.55`** (ONVIF Device Manager ile görüldü 2026-12-01; Dahua OEM: MAC 3c:ef:8c, firmware "2.400.General", ONVIF kullanıcısı admin; Ethernet 192.168.1.250 kartından erişiliyor, modem Wi-Fi tarafında 192.168.1.1). Ağda **DHCP yok**, modem/internet yok (izole ağ).
 - Test laptopu aynı switch'e bağlanacak: **IP `192.168.1.200`, maske `255.255.255.0`, gateway ve DNS boş.** Bağlamadan önce `ping` ile adres boş mu kontrol et; PTS PC'nin `ipconfig` maskesini doğrula.
 - Laptopun internet erişimi Wi-Fi'dan. Wi-Fi ağı da `192.168.1.x` ise yönlendirme karışır → testte Wi-Fi'ı kapat veya modemin aralığını değiştir.
 - Kurallar: kamera ayarlarına (çözünürlük, codec, FPS, enstantane, IR) **dokunma**, PTS bunlara göre kalibre. Laptopta ICS/ağ köprüsü kapalı olmalı (DHCP dağıtıp sistemi bozabilir). Kamera bağlantı limiti dolarsa PTS'in akışı düşebilir → ilk testte PTS ekranını izle. Önce **substream** ile başla.
@@ -88,7 +88,7 @@ Sahada zaten çalışan **ticari bir PTS** var. Ona dokunulmayacak, bizim sistem
 5. Bekleyen Faz 1 işleri: M7.2 servis doğrulaması, M6.7 (kamera/röle ayarları UI'dan), M5.1 Alembic.
 
 **Saha (geliştirici):**
-- Laptopu `192.168.1.200` ile switch'e bağla → `ping .50/.51` → RTSP'yi VLC'de test et → substream'i uygulamaya ver.
+- Laptopu `192.168.1.200` ile switch'e bağla → `ping .51/.55` → RTSP'yi VLC'de test et → substream'i uygulamaya ver.
 - Röle kutusu ve bariyer kartı klemenslerinin net fotoğraflarını çek.
 - USB röle modülünü satın al (LCUS-1 CH340 veya HID).
 - Birkaç gün "sadece kaydet" modunda çalıştır, sonra röleyi paralel bağla.
