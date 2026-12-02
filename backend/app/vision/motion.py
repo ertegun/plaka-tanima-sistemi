@@ -10,6 +10,15 @@ def roi_px(shape, roi: tuple[float, float, float, float]) -> tuple[int, int, int
     return int(x1 * w), int(y1 * h), int(x2 * w), int(y2 * h)
 
 
+def in_roi(box: tuple[int, int, int, int] | None, shape, roi: tuple[float, float, float, float]) -> bool:
+    """Plaka kutusunun merkezi ROI içinde mi? Kutusu olmayan okuma elenmez."""
+    if box is None:
+        return True
+    x1, y1, x2, y2 = roi_px(shape, roi)
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return x1 <= cx <= x2 and y1 <= cy <= y2
+
+
 class MotionDetector:
     def __init__(self, roi: tuple[float, float, float, float], threshold: float = 0.012,
                  work_width: int = 320) -> None:

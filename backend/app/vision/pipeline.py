@@ -12,7 +12,7 @@ from ..core.config import GateCfg
 from ..services.processor import Processor
 from .alpr import Recognizer, crop
 from .capture import StreamReader
-from .motion import MotionDetector
+from .motion import MotionDetector, in_roi
 from .types import PlateRead
 from .voting import vote
 
@@ -85,7 +85,9 @@ class GateWorker:
                 time.sleep(0.03)
                 continue
             last_seq = seq
-            rs = self.rec.recognize(frame, frame_idx=i, ts=ts)
+            # ROI dışındaki plakalar (park halindeki araçlar vb.) atılır
+            rs = [r for r in self.rec.recognize(frame, frame_idx=i, ts=ts)
+                  if in_roi(r.box, frame.shape, cam.roi)]
             if not rs:
                 misses += 1
                 if misses >= 6 and not reads:
