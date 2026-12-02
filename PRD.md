@@ -260,7 +260,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 
 #### M1 · Görüntü Alma ve Algılama Hattı
 - [x] M1.1 RTSP okuyucu (substream + mainstream), otomatik yeniden bağlanma ✅ 2026-11-25 — kayıtlı video dosyası ve USB kamera da desteklenir
-- [x] M1.2 ROI tanımı ve substream üzerinde hareket algılama (tetikleyici) ✅ 2026-11-25
+- [x] M1.2 ROI tanımı ve substream üzerinde hareket algılama (tetikleyici) ✅ 2026-11-25 — 2026-12-02: ROI dışında kalan plaka okumaları (park halindeki araçlar) atılır
 - [x] M1.3 Plaka tespiti (ONNX), sadece tetik varken çalışır ✅ 2026-11-25 — fast-alpr ONNX, sentetik görüntüde ~33 ms (CPU)
 - [x] M1.4 OCR (ONNX), karakter bazlı güven skorları ✅ 2026-11-25
 - [~] M1.5 Plaka takibi (IoU/merkez), aynı araç için karelerin gruplanması 🟨 kapı başına tek araç varsayımıyla gruplama var; çoklu araç takibi yok
@@ -497,3 +497,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-11-30 | 0.9 | Tam internetsiz kurulum: `installers\indir.ps1` Python paketlerini (wheels), ALPR modellerini, NSSM ve derlenmiş arayüzü hazırlar; install.ps1 bunları kullanır. hidapi kuruluma eklendi. `yedek-al.ps1` eklendi. |
 | 2026-11-30 | 0.10 | Saha kurulum/güncelleme yapısı: `deploy\windows\paket-yap.ps1` kurulum (`-Tam`), güncelleme ve hafif güncelleme (`-Hafif`) zip'leri üretir; sürüm = tarih + commit (`SURUM.txt`). Sahada `guncelle.cmd`: servisi durdurur, DB'yi yedekler, eski kodu `onceki-surum\`'e alır, yeni kodu kopyalar, paketleri internetsiz kurar, açılmazsa otomatik eski sürüme döner; `-GeriAl` ile elle dönüş. |
 | 2026-12-01 | 0.11 | M5.8: sahadaki MasterPTS'ten çıkarılan abone listesi (xlsx) içe aktarılır. Daire "Ad" sütunundaki koddan (`A02 …` → A/2) çıkar; plaka varsa güncellenir; kara listedekiler pasif; TC no ve e-posta alınmaz. openpyxl gerekmez. |
+| 2026-12-02 | 0.12 | M1.2: ROI artık plaka okumalarını da süzer; kutu merkezi ROI dışında kalan okumalar (park halindeki araçlar) karara girmez. |
