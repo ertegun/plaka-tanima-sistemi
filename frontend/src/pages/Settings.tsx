@@ -1,5 +1,5 @@
 import {
-  Alert, Button, Card, CardContent, CardHeader, Chip, Grid, MenuItem, Slider, Stack, Switch, Table, TableBody,
+  Alert, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, CardContent, CardHeader, Chip, Grid, MenuItem, Slider, Stack, Switch, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography, FormControlLabel,
 } from "@mui/material";
 import { useEffect, useState } from "react";
@@ -20,6 +20,7 @@ export default function Settings() {
   const [gates, setGates] = useState<Gate[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [nu, setNu] = useState({ username: "", password: "", role: "guard" });
+  const [pw, setPw] = useState<{ user: User; value: string } | null>(null);
   const [gateCfgs, setGateCfgs] = useState<GateCfg[]>([]);
   const [editor, setEditor] = useState<{ open: boolean; gate: GateCfg | null }>({ open: false, gate: null });
   const run = useRun();
@@ -45,6 +46,14 @@ export default function Settings() {
   };
   const addUser = async () => {
     if (await run(() => api("/api/users", { json: nu }), "Kullanıcı eklendi")) { setNu({ username: "", password: "", role: "guard" }); load(); }
+  };
+  const savePw = async () => {
+    if (!pw) return;
+    const u = pw.user;
+    if (await run(() => api(`/api/users/${u.id}`, { method: "PUT", json: { username: u.username, role: u.role, active: u.active, password: pw.value } }), "Parola değişti")) {
+      localStorage.removeItem(`parola:${u.username}`);   // giriş ekranında hatırlanan eski parola
+      setPw(null);
+    }
   };
   const toggleUser = async (u: User) => {
     if (await run(() => api(`/api/users/${u.id}`, { method: "PUT", json: { username: u.username, role: u.role, active: !u.active } }))) load();
@@ -136,19 +145,30 @@ export default function Settings() {
                   <TableRow key={u.id}>
                     <TableCell>{u.username}</TableCell><TableCell>{u.role === "admin" ? "Admin" : u.role === "guard" ? "Görevli" : "Sakin"}</TableCell>
                     <TableCell>{u.active ? "aktif" : "pasif"}</TableCell>
-                    <TableCell align="right"><Button size="small" onClick={() => toggleUser(u)}>{u.active ? "Pasifleştir" : "Aktifleştir"}</Button></TableCell>
+                    <TableCell align="right"><Button size="small" onClick={() => setPw({ user: u, value: "" })}>Parola</Button><Button size="small" onClick={() => toggleUser(u)}>{u.active ? "Pasifleştir" : "Aktifleştir"}</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
               <TextField size="small" label="Kullanıcı adı" value={nu.username} onChange={(e) => setNu({ ...nu, username: e.target.value })} />
-              <TextField size="small" type="password" label="Parola (min 6)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} />
+              <TextField size="small" type="password" label="Parola (min 4)" value={nu.password} onChange={(e) => setNu({ ...nu, password: e.target.value })} />
               <TextField size="small" select label="Rol" value={nu.role} onChange={(e) => setNu({ ...nu, role: e.target.value })} sx={{ minWidth: 120 }}>
                 <MenuItem value="guard">Görevli</MenuItem><MenuItem value="admin">Admin</MenuItem>
               </TextField>
-              <Button variant="outlined" disabled={!nu.username || nu.password.length < 6} onClick={addUser}>Ekle</Button>
+              <Button variant="outlined" disabled={!nu.username || nu.password.length < 4} onClick={addUser}>Ekle</Button>
             </Stack>
+            <Dialog open={!!pw} onClose={() => setPw(null)}>
+              <DialogTitle>{pw?.user.username}: yeni parola</DialogTitle>
+              <DialogContent>
+                <TextField type="password" label="Parola (min 4)" autoFocus fullWidth sx={{ mt: 1 }} value={pw?.value ?? ""}
+                           onChange={(e) => pw && setPw({ ...pw, value: e.target.value })} />
+              </DialogContent>
+              <DialogActions>
+                <Button onClick={() => setPw(null)}>Vazgeç</Button>
+                <Button variant="contained" disabled={(pw?.value.length ?? 0) < 4} onClick={savePw}>Kaydet</Button>
+              </DialogActions>
+            </Dialog>
           </CardContent>
         </Card>
       </Grid>

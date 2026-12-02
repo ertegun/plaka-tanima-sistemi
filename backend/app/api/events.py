@@ -64,7 +64,7 @@ class ResolveIn(BaseModel):
 
 
 @router.post("/events/{eid}/resolve")
-def resolve(eid: int, body: ResolveIn, request: Request, user: User = Depends(current_user)):
+def resolve(eid: int, body: ResolveIn, request: Request, user: User = Depends(require_admin)):
     try:
         return request.app.state.processor.resolve(eid, body.approve, actor(user), user.id,
                                                    source="queue", true_plate=body.true_plate)

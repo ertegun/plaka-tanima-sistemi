@@ -47,7 +47,7 @@ Karar, ayarlanabilir toleranslarla verilir. Emin olunamayan durumlar görevli/ad
 | Rol | Yetkiler |
 |---|---|
 | **Admin** | Her şey: ayarlar, eşikler, kullanıcılar, araç/daire yönetimi, etiketleme, model sürümleri |
-| **Görevli** | Canlı ekran, manuel açma (Bariyeri aç), misafir kaydı |
+| **Görevli** | Sadece canlı ekran ve manuel açma (Bariyeri aç). Veri ekleyemez/göremez (daire, araç, misafir, geçmiş) |
 | **Daire sakini** *(Faz 4+)* | Kendi araçlarını görme, misafir talebi oluşturma |
 
 ---
@@ -313,7 +313,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M5.8 MasterPTS abone listesi (xlsx) içe aktarma: daire + araç, tekrar çalıştırılabilir ✅ 2026-12-01 — python -m app.tools.import_masterpts pts.xlsx
 
 #### M6 · Web Arayüzü (Temel)
-- [x] M6.1 Giriş (oturum, rol bazlı yetki) ✅ 2026-11-25 — React + MUI
+- [x] M6.1 Giriş (oturum, rol bazlı yetki) ✅ 2026-11-25 — React + MUI. 2026-12-02: giriş ekranında yönetici/görevli hesapları simge olarak listelenir, sadece parola girilir; parola isteğe bağlı tarayıcıda hatırlanır (tek tıkla giriş); oturum "Çıkış"a kadar açık kalır; parola en az 4 karakter, Ayarlar'dan değiştirilebilir; görevli sadece canlı ekran + Bariyeri aç (API'de de admin dışı yazma/kayıt okuma kapalı)
 - [x] M6.2 Canlı ekran: kamera önizleme (snapshot/MJPEG), son olaylar (WebSocket) ✅ 2026-11-25
 - [x] M6.3 Şüpheli kuyruğu: fotoğraf, okunan metin, adaylar, gerekçe; **Aç / Reddet** ✅ 2026-11-25 — 2026-12-02: canlı ekrandan kaldırıldı (görevli Bariyeri aç kullanır, şüpheliler Etiketleme'de)
 - [x] M6.4 Manuel açma butonu ✅ 2026-11-25 — 2026-11-30: sebep sorulmaz, tıklayınca açar; tıklama anındaki kamera karesi kaydedilir
@@ -504,3 +504,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.15 | KVKK aydınlatma metni ve giriş levhası metni taslağı: `docs/KVKK-AYDINLATMA.md` (site adı, iletişim ve saklama süreleri doldurulacak). |
 | 2026-12-02 | 0.16 | M5.5: geçiş kayıtları 1 yıl, etiketli kayıtlar ve görüntüleri 2 yıl, biten misafir izinleri 1 yıl sonra otomatik silinir (`event_retention_days`, `label_retention_days`). Aydınlatma metnine süreler yazıldı; sakin bilgileri ayrılıştan sonra en geç 6 ay içinde yönetimce silinir. |
 | 2026-12-02 | 0.17 | M7.8: arayüz sunucu PC'de masaüstü uygulaması gibi kurulur (manifest + simgeler) ve `baslangic-kisayolu.ps1` ile açılışta tam ekran başlar. Service worker arayüz dosyalarını önbellekte tutar; servis geç açılırsa "Lütfen bekleyin, program açılıyor" gösterilir, servis gelince kendiliğinden giriş ekranına geçer. |
+| 2026-12-02 | 0.18 | M6.1: giriş ekranı hesap simgeleriyle (yönetici + görevliler), sadece parola; hatırlanan parolayla tek tıkla giriş; oturum çıkışa kadar açık. Görevli yalnızca canlı ekranı görür ve bariyeri açar; misafir ekleme, olay çözme, daire/araç/misafir listeleri ve test uçları admin'e alındı. Parola en az 4 karakter, Ayarlar'da parola değiştirme. |

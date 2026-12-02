@@ -25,7 +25,10 @@ def verify_password(pw: str, stored: str) -> bool:
         return False
 
 
-def make_token(user_id: int, secret: str, ttl_s: int = 12 * 3600) -> str:
+SESSION_S = 10 * 365 * 86400   # oturum "Çıkış" yapılana kadar açık kalır (kiosk/görevli ekranı)
+
+
+def make_token(user_id: int, secret: str, ttl_s: int = SESSION_S) -> str:
     payload = f"{user_id}:{int(time.time()) + ttl_s}"
     sig = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
     return base64.urlsafe_b64encode(f"{payload}:{sig}".encode()).decode()

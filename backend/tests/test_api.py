@@ -130,3 +130,26 @@ def test_websocket_receives_event(client):
         msg = ws.receive_json()
         assert msg["type"] == "event"
         assert msg["data"]["read_text"] == "34KLM777"
+
+
+def test_accounts_and_guard_limits(client):
+    c = client
+    assert c.post("/api/users", json={"username": "kemal", "password": "123", "role": "guard"}).status_code == 400
+    assert c.post("/api/users", json={"username": "kemal", "password": "1234", "role": "guard"}).status_code == 200
+    c.post("/api/users", json={"username": "sakin", "password": "1234", "role": "resident"})
+
+    c.post("/api/auth/logout")
+    acc = c.get("/api/auth/accounts").json()                # oturum gerekmez, sakin listelenmez
+    assert [(a["username"], a["role"]) for a in acc] == [("admin", "admin"), ("kemal", "guard")]
+
+    r = c.post("/api/auth/login", json={"username": "kemal", "password": "1234"})
+    assert r.status_code == 200 and "Max-Age=315360000" in r.headers["set-cookie"]   # süresiz oturum
+    assert c.post("/api/gates/giris/open", json={}).status_code == 200              # bariyeri açabilir
+    assert c.get("/api/events?limit=5").status_code == 200                           # canlı ekran
+    for method, url, body in (("post", "/api/units", {"block": "A", "number": "1"}),
+                              ("post", "/api/vehicles", {"plate": "34ABC123"}),
+                              ("post", "/api/guests", {"plate": "06XY4512", "kind": "single", "hours": 4}),
+                              ("post", "/api/events/1/resolve", {"action": "dismiss"}),
+                              ("get", "/api/units", None), ("get", "/api/vehicles", None),
+                              ("get", "/api/guests", None)):
+        assert getattr(c, method)(url, **({"json": body} if body else {})).status_code == 403, url

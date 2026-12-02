@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 from ..db.models import AuditLog, Event, GuestPass, Presence, Unit, User, Vehicle, aware, utcnow
 from ..db.session import get_session
 from ..matching import is_valid_tr, normalize
-from .deps import actor, current_user, require_admin
+from .deps import actor, require_admin
 
 router = APIRouter(prefix="/api", tags=["registry"])
 
@@ -25,7 +25,7 @@ class UnitIn(BaseModel):
 
 
 @router.get("/units")
-def list_units(_: User = Depends(current_user), s: Session = Depends(get_session)):
+def list_units(_: User = Depends(require_admin), s: Session = Depends(get_session)):
     units = s.exec(select(Unit).order_by(Unit.block, Unit.number)).all()
     counts: dict[int, int] = {}
     for v in s.exec(select(Vehicle).where(Vehicle.active == True)):
@@ -91,7 +91,7 @@ def _check_plate(p: str) -> str:
 
 
 @router.get("/vehicles")
-def list_vehicles(q: str = "", unit_id: int | None = None, _: User = Depends(current_user),
+def list_vehicles(q: str = "", unit_id: int | None = None, _: User = Depends(require_admin),
                   s: Session = Depends(get_session)):
     stmt = select(Vehicle)
     if q:
@@ -169,7 +169,7 @@ class GuestIn(BaseModel):
 
 
 @router.get("/guests")
-def list_guests(all: bool = False, _: User = Depends(current_user), s: Session = Depends(get_session)):
+def list_guests(all: bool = False, _: User = Depends(require_admin), s: Session = Depends(get_session)):
     stmt = select(GuestPass).order_by(col(GuestPass.created_at).desc())
     if not all:
         stmt = stmt.where(col(GuestPass.status).in_(["active", "inside"]))
@@ -177,7 +177,7 @@ def list_guests(all: bool = False, _: User = Depends(current_user), s: Session =
 
 
 @router.post("/guests")
-def create_guest(body: GuestIn, user: User = Depends(current_user), s: Session = Depends(get_session)):
+def create_guest(body: GuestIn, user: User = Depends(require_admin), s: Session = Depends(get_session)):
     if body.kind not in ("single", "timed"):
         raise HTTPException(400, "Tür 'single' veya 'timed' olmalı")
     now = utcnow()
@@ -197,7 +197,7 @@ def create_guest(body: GuestIn, user: User = Depends(current_user), s: Session =
 
 
 @router.post("/guests/{gid}/cancel")
-def cancel_guest(gid: int, user: User = Depends(current_user), s: Session = Depends(get_session)):
+def cancel_guest(gid: int, user: User = Depends(require_admin), s: Session = Depends(get_session)):
     g = s.get(GuestPass, gid)
     if not g:
         raise HTTPException(404)

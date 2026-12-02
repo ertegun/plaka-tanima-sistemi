@@ -35,14 +35,14 @@ const DRAWER_MINI = 76;
 interface NavItem { path: string; label: string; icon: ReactNode; admin?: boolean; el: ReactNode }
 const NAV: NavItem[] = [
   { path: "/canli", label: "Canlı", icon: <CameraIcon />, el: <Live /> },
-  { path: "/gecmis", label: "Geçmiş", icon: <HistoryIcon />, el: <History /> },
-  { path: "/manuel", label: "Manuel Açma Raporu", icon: <ManualIcon />, el: <ManualOpens /> },
-  { path: "/araclar", label: "Araçlar", icon: <CarIcon />, el: <Vehicles /> },
-  { path: "/daireler", label: "Daireler", icon: <ApartmentIcon />, el: <Units /> },
-  { path: "/misafirler", label: "Misafirler", icon: <GuestIcon />, el: <Guests /> },
+  { path: "/gecmis", label: "Geçmiş", admin: true, icon: <HistoryIcon />, el: <History /> },
+  { path: "/manuel", label: "Manuel Açma Raporu", admin: true, icon: <ManualIcon />, el: <ManualOpens /> },
+  { path: "/araclar", label: "Araçlar", admin: true, icon: <CarIcon />, el: <Vehicles /> },
+  { path: "/daireler", label: "Daireler", admin: true, icon: <ApartmentIcon />, el: <Units /> },
+  { path: "/misafirler", label: "Misafirler", admin: true, icon: <GuestIcon />, el: <Guests /> },
   { path: "/etiketle", label: "Etiketleme", icon: <LabelIcon />, admin: true, el: <Labeling /> },
   { path: "/ayarlar", label: "Ayarlar", icon: <SettingsIcon />, admin: true, el: <Settings /> },
-  { path: "/test", label: "Test", icon: <ScienceIcon />, el: <TestPage /> },
+  { path: "/test", label: "Test", admin: true, icon: <ScienceIcon />, el: <TestPage /> },
 ];
 
 function Shell() {
@@ -73,7 +73,7 @@ function Shell() {
               {dark ? <LightIcon /> : <DarkIcon />}
             </IconButton>
           </Tooltip>
-          <Typography variant="body2" color="text.secondary" sx={{ mr: 2 }}>{user?.username} ({user?.role === "admin" ? "admin" : "görevli"})</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mr: 2 }}>{user?.username} ({user?.role === "admin" ? "yönetici" : "görevli"})</Typography>
           <Button color="inherit" onClick={logout}>Çıkış</Button>
         </Toolbar>
       </AppBar>

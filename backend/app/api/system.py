@@ -77,7 +77,7 @@ def _dev(request: Request) -> None:
 
 
 @router.post("/dev/simulate")
-def simulate(body: SimIn, request: Request, user: User = Depends(current_user)):
+def simulate(body: SimIn, request: Request, user: User = Depends(require_admin)):
     """Kamera olmadan bir geçişi simüle eder: okumalar oylanır ve gerçek karar akışından geçer."""
     _dev(request)
     proc = request.app.state.processor
@@ -94,7 +94,7 @@ def simulate(body: SimIn, request: Request, user: User = Depends(current_user)):
 
 @router.post("/dev/recognize")
 async def recognize(request: Request, gate_id: str = Form(...), process: bool = Form(False),
-                    file: UploadFile = File(...), user: User = Depends(current_user)):
+                    file: UploadFile = File(...), user: User = Depends(require_admin)):
     """Bir fotoğraf yükleyip ALPR'ı dener; process=true ise karar akışına da sokar."""
     _dev(request)
     import cv2
