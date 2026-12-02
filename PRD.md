@@ -47,7 +47,7 @@ Karar, ayarlanabilir toleranslarla verilir. Emin olunamayan durumlar görevli/ad
 | Rol | Yetkiler |
 |---|---|
 | **Admin** | Her şey: ayarlar, eşikler, kullanıcılar, araç/daire yönetimi, etiketleme, model sürümleri |
-| **Görevli** | Canlı ekran, şüpheli kuyruğu (aç/reddet), manuel açma, misafir kaydı |
+| **Görevli** | Canlı ekran, manuel açma (Bariyeri aç), misafir kaydı |
 | **Daire sakini** *(Faz 4+)* | Kendi araçlarını görme, misafir talebi oluşturma |
 
 ---
@@ -315,7 +315,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 #### M6 · Web Arayüzü (Temel)
 - [x] M6.1 Giriş (oturum, rol bazlı yetki) ✅ 2026-11-25 — React + MUI
 - [x] M6.2 Canlı ekran: kamera önizleme (snapshot/MJPEG), son olaylar (WebSocket) ✅ 2026-11-25
-- [x] M6.3 Şüpheli kuyruğu: fotoğraf, okunan metin, adaylar, gerekçe; **Aç / Reddet** ✅ 2026-11-25
+- [x] M6.3 Şüpheli kuyruğu: fotoğraf, okunan metin, adaylar, gerekçe; **Aç / Reddet** ✅ 2026-11-25 — 2026-12-02: canlı ekrandan kaldırıldı (görevli Bariyeri aç kullanır, şüpheliler Etiketleme'de)
 - [x] M6.4 Manuel açma butonu ✅ 2026-11-25 — 2026-11-30: sebep sorulmaz, tıklayınca açar; tıklama anındaki kamera karesi kaydedilir
 - [x] M6.9 Manuel bariyer açma raporu: fotoğraf, saat, kapı, kullanıcı; kapı/tarih filtresi ✅ 2026-11-30
 - [x] M6.5 Daire ve araç yönetimi ekranları ✅ 2026-11-25
@@ -498,3 +498,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-11-30 | 0.10 | Saha kurulum/güncelleme yapısı: `deploy\windows\paket-yap.ps1` kurulum (`-Tam`), güncelleme ve hafif güncelleme (`-Hafif`) zip'leri üretir; sürüm = tarih + commit (`SURUM.txt`). Sahada `guncelle.cmd`: servisi durdurur, DB'yi yedekler, eski kodu `onceki-surum\`'e alır, yeni kodu kopyalar, paketleri internetsiz kurar, açılmazsa otomatik eski sürüme döner; `-GeriAl` ile elle dönüş. |
 | 2026-12-01 | 0.11 | M5.8: sahadaki MasterPTS'ten çıkarılan abone listesi (xlsx) içe aktarılır. Daire "Ad" sütunundaki koddan (`A02 …` → A/2) çıkar; plaka varsa güncellenir; kara listedekiler pasif; TC no ve e-posta alınmaz. openpyxl gerekmez. |
 | 2026-12-02 | 0.12 | M1.2: ROI artık plaka okumalarını da süzer; kutu merkezi ROI dışında kalan okumalar (park halindeki araçlar) karara girmez. |
+| 2026-12-02 | 0.13 | Canlı ekrandan şüpheli kuyruğu kaldırıldı: eski kayıtta "Aç" bariyeri o an açıyordu. Görevli doğrudan "Bariyeri aç" kullanır; şüpheliler Etiketleme sayfasında tek tek etiketlenir. Kameralar yan yana. |
