@@ -21,7 +21,7 @@ function CameraView({ gate }: { gate: Gate }) {
     <Box sx={{ position: "relative", aspectRatio: "16/9", bgcolor: "#111", borderRadius: 1, overflow: "hidden" }}>
       <Box component="img" src={`/api/gates/${gate.id}/snapshot.jpg?t=${t}`} onLoad={() => setOk(true)} onError={() => setOk(false)}
         sx={{ width: "100%", height: "100%", objectFit: "contain", display: ok ? "block" : "none" }} />
-      {!ok && <Typography sx={{ color: "grey.500", position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Görüntü yok — kamerayı Ayarlar → Kapılar → Düzenle ile seçin</Typography>}
+      {!ok && <Typography sx={{ color: "grey.500", position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Kameraya bağlanılıyor…</Typography>}
     </Box>
   );
 }
@@ -52,7 +52,7 @@ export default function Live() {
 
   useEffect(() => {
     load().catch(() => {});
-    const iv = window.setInterval(() => api<Gate[]>("/api/gates").then(setGates).catch(() => {}), 10000);
+    const iv = window.setInterval(() => api<Gate[]>("/api/gates").then(setGates).catch(() => {}), 3000);
     const unsub = subscribe((ev) =>
       setFeed((f) => {
         const i = f.findIndex((x) => x.id === ev.id);

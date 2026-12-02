@@ -26,7 +26,8 @@ class GateWorker:
         self.proc = processor
         cam = cfg.camera
         self.sub = StreamReader(cam.sub_url or cam.main_url, f"{cfg.id}-sub")
-        self.main = self.sub if not cam.main_url or cam.main_url == cam.sub_url \
+        # Tek URL varsa aynı kamera iki kez açılmasın (webcam kilitlenir, RTSP bağlantı limiti dolar)
+        self.main = self.sub if cam.main_url in ("", self.sub.url) \
             else StreamReader(cam.main_url, f"{cfg.id}-main")
         self.motion = MotionDetector(tuple(cam.roi), cam.motion_threshold)
         self._stop = threading.Event()

@@ -59,7 +59,7 @@ class StreamReader:
                 self.online = False
                 log.warning("[%s] kamera açılamadı, %.0fs sonra tekrar", self.name, backoff)
                 self._stop.wait(backoff)
-                backoff = min(backoff * 2, 30)
+                backoff = min(backoff * 2, 5)   # kopan kamerayı en geç 5 sn'de bir yeniden dene
                 continue
             log.info("[%s] kamera bağlandı", self.name)
             self.online, backoff, fails = True, 1.0, 0
