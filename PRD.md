@@ -500,3 +500,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.12 | M1.2: ROI artık plaka okumalarını da süzer; kutu merkezi ROI dışında kalan okumalar (park halindeki araçlar) karara girmez. |
 | 2026-12-02 | 0.13 | Canlı ekrandan şüpheli kuyruğu kaldırıldı: eski kayıtta "Aç" bariyeri o an açıyordu. Görevli doğrudan "Bariyeri aç" kullanır; şüpheliler Etiketleme sayfasında tek tek etiketlenir. Kameralar yan yana. |
 | 2026-12-02 | 0.14 | M5.5: otomatik görüntü temizliği etiketli olayların fotoğraflarını korur (M9 eğitim verisi kaybolmasın); gün klasörü artık dosya dosya temizlenir. |
+| 2026-12-02 | 0.15 | KVKK aydınlatma metni ve giriş levhası metni taslağı: `docs/KVKK-AYDINLATMA.md` (site adı, iletişim ve saklama süreleri doldurulacak). |
