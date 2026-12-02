@@ -27,7 +27,7 @@ from .db.session import init_engine, session_scope
 from .services.bus import bus
 from .services.gate_admin import GateManager
 from .services.processor import Processor
-from .services.retention import purge_images
+from .services.retention import purge_images, purge_records
 from .vision.alpr import Recognizer, make_recognizer
 
 log = logging.getLogger("app")
@@ -81,6 +81,7 @@ async def _housekeeping(settings: Settings, proc: Processor) -> None:
     while True:
         try:
             if n % 360 == 0:                      # ~6 saatte bir
+                await asyncio.to_thread(purge_records, settings)   # önce kayıtlar: süresi biten etiketlilerin görüntüleri de gider
                 await asyncio.to_thread(purge_images, settings)
             for gs in proc.gates.values():        # röle sağlık kontrolü (M4.5)
                 await asyncio.to_thread(gs.relay.status)

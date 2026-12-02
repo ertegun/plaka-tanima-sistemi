@@ -1,6 +1,7 @@
 # Plaka Tanıma ve Bariyer Sistemi — KVKK Aydınlatma Metni
 
 > Köşeli parantezli alanlar (`[...]`) yayından önce doldurulmalıdır.
+> Saklama süreleri `config.yaml`'daki `retention_days`, `event_retention_days`, `label_retention_days` ile aynı olmalıdır.
 > Bu metin bir hukukçu tarafından gözden geçirilmeden yayınlanmamalıdır.
 
 **Veri sorumlusu:** [SİTE ADI] Site Yönetimi
@@ -60,10 +61,10 @@ Bu veriler KVKK'nın 5. maddesinin 2. fıkrasındaki şu hukuki sebeplere dayan�
 | Veri | Saklama süresi |
 |---|---|
 | Geçiş anına ait kamera görüntüleri | **30 gün**; süre dolunca otomatik olarak silinir |
-| Plaka okuma doğruluğunu iyileştirmek amacıyla yönetici tarafından incelenip işaretlenen sınırlı sayıdaki geçiş görüntüsü | [ETİKETLİ GÖRÜNTÜ SÜRESİ] |
-| Geçiş kayıtları (plaka, tarih-saat, kapı, yön, karar) | [GEÇİŞ KAYDI SÜRESİ] |
-| Sakin, daire ve araç bilgileri | Sakinlik ilişkisi devam ettiği sürece; sona ermesinden itibaren [SÜRE] |
-| Misafir geçiş izinleri | İznin süresi dolduktan sonra [SÜRE] |
+| Plaka okuma doğruluğunu iyileştirmek amacıyla yönetici tarafından incelenip işaretlenen sınırlı sayıdaki geçiş kaydı ve görüntüsü | **2 yıl**; süre dolunca otomatik olarak silinir |
+| Geçiş kayıtları (plaka, tarih-saat, kapı, yön, karar) | **1 yıl**; süre dolunca otomatik olarak silinir |
+| Sakin, daire ve araç bilgileri | Sakinlik devam ettiği sürece; siteden ayrılıştan sonra en geç **6 ay** içinde yönetim tarafından silinir |
+| Misafir geçiş izinleri | İznin süresi dolduktan veya kullanıldıktan sonra **1 yıl**; süre dolunca otomatik olarak silinir |
 
 Süresi dolan veriler silinir, yok edilir veya anonim hâle getirilir. Bir olay incelemesi ya da hukuki süreç devam ediyorsa ilgili kayıtlar bu süreç sonuçlanana kadar saklanabilir.
 

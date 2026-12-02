@@ -107,7 +107,11 @@ Kurulum bu dosyayı `config.example.yaml`'dan üretir. Rastgele bir `secret_key`
 | `gates[].relay.token` | Firmware'deki `RELAY_TOKEN` ile aynı olmalı |
 | `decision.*` | Karar eşikleri. Arayüzden de değiştirilebilir. |
 | `dev_mode` | Test sayfası. Üretimde `false` yapın. |
-| `retention_days` | Görüntü saklama süresi (KVKK) |
+| `retention_days` | Görüntü saklama süresi, gün (KVKK, varsayılan 30) |
+| `event_retention_days` | Geçiş kayıtları ve biten misafir izinleri, gün (varsayılan 365) |
+| `label_retention_days` | Etiketli kayıtlar ve görüntüleri, gün (varsayılan 730) |
+
+Bu süreler `docs/KVKK-AYDINLATMA.md`'deki saklama tablosuyla aynı tutulmalıdır.
 
 **Kamera adresi örnekleri:**
 - Hikvision: `rtsp://kullanici:parola@IP:554/Streaming/Channels/101` (ana), `.../102` (alt)

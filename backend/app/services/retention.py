@@ -1,4 +1,4 @@
-"""KVKK saklama süresi (M5.5): eski görüntüleri siler, olay kaydını tutar."""
+"""KVKK saklama süreleri (M5.5): eski görüntüleri, geçiş kayıtlarını ve biten misafir izinlerini siler."""
 from __future__ import annotations
 
 import logging
@@ -17,6 +17,35 @@ def labeled_event_ids() -> set[int]:
     from ..db.session import session_scope
     with session_scope() as s:
         return set(s.exec(select(Label.event_id).distinct()).all())
+
+
+def purge_records(settings: Settings, now: datetime | None = None) -> int:
+    """Etiketsiz geçiş kayıtlarını event_retention_days, etiketlileri label_retention_days
+    sonra siler; biten misafir izinlerini event_retention_days sonra siler. Silinen satır sayısı."""
+    from sqlalchemy import and_, delete, or_
+    from sqlmodel import col, select
+
+    from ..db.models import Event, FrameRead, GuestPass, Label, utcnow
+    from ..db.session import session_scope
+    now = now or utcnow()
+    ev_cut = now - timedelta(days=settings.event_retention_days)
+    lb_cut = now - timedelta(days=settings.label_retention_days)
+    old = select(Event.id).where(or_(and_(Event.ts < ev_cut, col(Event.id).not_in(select(Label.event_id))),
+                                     Event.ts < lb_cut))
+    with session_scope() as s:
+        ids = list(s.exec(old).all())       # önce listele: etiketler silinince alt sorgu değişir
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            for model in (FrameRead, Label):
+                s.exec(delete(model).where(col(model.event_id).in_(chunk)))
+            s.exec(delete(Event).where(col(Event.id).in_(chunk)))
+        guests = s.exec(delete(GuestPass).where(or_(
+            col(GuestPass.valid_to) < ev_cut,
+            and_(GuestPass.status != "active", GuestPass.created_at < ev_cut)))).rowcount
+        s.commit()
+    if ids or guests:
+        log.info("Saklama süresi: %d geçiş kaydı, %d misafir izni silindi", len(ids), guests)
+    return len(ids) + guests
 
 
 def purge_images(settings: Settings, now: datetime | None = None, keep: set[int] | None = None) -> int:

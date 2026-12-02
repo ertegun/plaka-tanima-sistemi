@@ -307,7 +307,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M5.2 Daire (unit) CRUD ✅ 2026-11-25
 - [x] M5.3 Araç CRUD (plaka, daire, renk, tip, aktif) ✅ 2026-11-25
 - [x] M5.4 Olay kaydı ve sorgulama (filtre: tarih, kapı, plaka, karar) ✅ 2026-11-25
-- [x] M5.5 Görüntü saklama süresi ve otomatik temizlik (KVKK) ✅ 2026-11-25 — 2026-12-02: etiketli olayların görüntüleri silinmez (eğitim verisi)
+- [x] M5.5 Görüntü saklama süresi ve otomatik temizlik (KVKK) ✅ 2026-11-25 — 2026-12-02: görüntü 30 gün, geçiş kaydı ve biten misafir izni 1 yıl, etiketli kayıt ve görüntüsü 2 yıl
 - [x] M5.6 Denetim izi (audit_log) ✅ 2026-11-25
 - [x] M5.7 Yedekleme: SQLite + görüntüler için günlük yedek scripti ✅ 2026-11-25 — python -m app.tools.backup
 - [x] M5.8 MasterPTS abone listesi (xlsx) içe aktarma: daire + araç, tekrar çalıştırılabilir ✅ 2026-12-01 — python -m app.tools.import_masterpts pts.xlsx
@@ -501,3 +501,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.13 | Canlı ekrandan şüpheli kuyruğu kaldırıldı: eski kayıtta "Aç" bariyeri o an açıyordu. Görevli doğrudan "Bariyeri aç" kullanır; şüpheliler Etiketleme sayfasında tek tek etiketlenir. Kameralar yan yana. |
 | 2026-12-02 | 0.14 | M5.5: otomatik görüntü temizliği etiketli olayların fotoğraflarını korur (M9 eğitim verisi kaybolmasın); gün klasörü artık dosya dosya temizlenir. |
 | 2026-12-02 | 0.15 | KVKK aydınlatma metni ve giriş levhası metni taslağı: `docs/KVKK-AYDINLATMA.md` (site adı, iletişim ve saklama süreleri doldurulacak). |
+| 2026-12-02 | 0.16 | M5.5: geçiş kayıtları 1 yıl, etiketli kayıtlar ve görüntüleri 2 yıl, biten misafir izinleri 1 yıl sonra otomatik silinir (`event_retention_days`, `label_retention_days`). Aydınlatma metnine süreler yazıldı; sakin bilgileri ayrılıştan sonra en geç 6 ay içinde yönetimce silinir. |

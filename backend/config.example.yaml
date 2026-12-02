@@ -6,6 +6,8 @@ http:
 secret_key: "DEGISTIR-uzun-rastgele-bir-deger"   # ortam değişkeni PB_SECRET_KEY ile de verilebilir
 dev_mode: true               # Test sayfası (simülasyon / fotoğraf yükleme). Üretimde false.
 retention_days: 30           # KVKK: görüntü saklama süresi (gün)
+event_retention_days: 365    # KVKK: geçiş kayıtları ve biten misafir izinleri (gün)
+label_retention_days: 730    # KVKK: etiketli kayıtlar ve görüntüleri (gün)
 
 alpr:
   enabled: true              # false → model yüklenmez (sadece simülasyon)

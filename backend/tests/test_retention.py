@@ -35,3 +35,38 @@ def test_labeled_ids_from_db():
         s.add(Label(event_id=1, vote="fix", true_plate="34ABC123"))
         s.commit()
     assert labeled_event_ids() == {1}
+
+
+def test_purge_records(tmp_path):
+    from datetime import UTC, timedelta
+
+    from sqlmodel import select
+
+    from app.db.models import Event, FrameRead, GuestPass, Label
+    from app.db.session import init_engine, session_scope
+    from app.services.retention import purge_records
+
+    now = datetime(2026, 12, 2, tzinfo=UTC)
+    ago = lambda d: now - timedelta(days=d)  # noqa: E731
+    init_engine(":memory:")
+    with session_scope() as s:
+        for eid, days in ((1, 400), (2, 400), (3, 800), (4, 10)):
+            s.add(Event(id=eid, gate_id="g", decision="auto_open", ts=ago(days)))
+        s.commit()
+        s.add(FrameRead(event_id=1, text="34ABC123"))
+        s.add(Label(event_id=2, vote="yes"))      # etiketli, 400 gün: kalır
+        s.add(Label(event_id=3, vote="no"))       # etiketli, 800 gün: gider
+        s.add(GuestPass(id=1, plate="34A1", valid_to=ago(400)))                       # gider
+        s.add(GuestPass(id=2, plate="34A2", status="used", created_at=ago(400)))      # gider
+        s.add(GuestPass(id=3, plate="34A3", created_at=ago(400)))                     # aktif, süresiz: kalır
+        s.add(GuestPass(id=4, plate="34A4", valid_to=ago(10), status="expired"))      # yeni: kalır
+        s.commit()
+
+    s_ = Settings(data_dir=tmp_path)
+    assert purge_records(s_, now=now) == 4
+    with session_scope() as s:
+        assert sorted(s.exec(select(Event.id)).all()) == [2, 4]
+        assert s.exec(select(FrameRead)).all() == []
+        assert [lb.event_id for lb in s.exec(select(Label)).all()] == [2]
+        assert sorted(s.exec(select(GuestPass.id)).all()) == [3, 4]
+    assert purge_records(s_, now=now) == 0

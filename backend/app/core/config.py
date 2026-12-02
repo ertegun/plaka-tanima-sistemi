@@ -63,7 +63,9 @@ class Settings(BaseModel):
     data_dir: Path = Path("data")
     http: HttpCfg = Field(default_factory=HttpCfg)
     secret_key: str = "dev-secret-change-me"
-    retention_days: int = 30
+    retention_days: int = 30          # geçiş görüntüleri (gün)
+    event_retention_days: int = 365   # geçiş kayıtları ve biten misafir izinleri
+    label_retention_days: int = 730   # etiketli olaylar ve görüntüleri (eğitim verisi)
     alpr: AlprCfg = Field(default_factory=AlprCfg)
     decision: DecisionCfg = Field(default_factory=DecisionCfg)
     gates: list[GateCfg] = Field(default_factory=list)
