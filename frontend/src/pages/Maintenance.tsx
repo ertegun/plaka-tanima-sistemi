@@ -7,7 +7,7 @@ import { api } from "../api";
 import { useRun, useToast } from "../context";
 
 interface Status { durum: "calisiyor" | "tamam" | "hata"; islem?: string; mesaj: string; zaman: string; surum?: string }
-interface Info { version: string; install: "git" | "zip"; can_rollback: boolean; repo: string; status: Status | null; log: string }
+interface Info { version: string; install: "git" | "zip"; can_rollback: boolean; repo: string; service: boolean; status: Status | null; log: string }
 interface Backup { name: string; ts: string; kind: string; size: number; images: boolean }
 type Started = { started: boolean; message: string };
 
@@ -86,6 +86,7 @@ export default function Maintenance() {
   };
 
   const st = info?.status;
+  const noService = info?.service === false;   // run.ps1 ile açılmış: servis gerektiren işler yapılamaz
   return (
     <Grid container spacing={2}>
       <Grid size={{ xs: 12, md: 6 }}>
@@ -94,6 +95,12 @@ export default function Maintenance() {
           <CardContent sx={{ pt: 0 }}>
             <Stack spacing={2}>
               <Typography>Kurulu sürüm: <b>{info?.version ?? "…"}</b> <Chip size="small" label={info?.install === "git" ? "git kurulumu" : "paket kurulumu"} /></Typography>
+              {noService && (
+                <Alert severity="warning">
+                  Uygulama Windows servisi olarak çalışmıyor. Güncelleme, yeniden başlatma ve geri yükleme için servis kurulu olmalı
+                  (deploy\windows\install-service.ps1); o zamana kadar guncelle.cmd kullanın. Güncel olup olmadığını yine de kontrol edebilirsiniz.
+                </Alert>
+              )}
               {st && st.durum !== "calisiyor" && (
                 <Alert severity={st.durum === "tamam" ? "success" : "error"}>
                   {ISLEM[st.islem ?? ""] ?? "Son işlem"} ({localTime(st.zaman)}): {st.mesaj || (st.durum === "tamam" ? "tamamlandı" : "hata")}
@@ -101,10 +108,10 @@ export default function Maintenance() {
               )}
               <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
                 <Button variant="contained" onClick={updateOnline} disabled={!!busy}>İnternetten güncelle</Button>
-                <Button variant="outlined" onClick={() => file.current?.click()} disabled={!!busy}>Zip yükle</Button>
+                <Button variant="outlined" onClick={() => file.current?.click()} disabled={!!busy || noService}>Zip yükle</Button>
                 <input ref={file} type="file" accept=".zip" hidden onChange={(e) => uploadZip(e.target.files?.[0])} />
-                {info?.can_rollback && <Button variant="outlined" color="warning" onClick={rollback} disabled={!!busy}>Önceki sürüme dön</Button>}
-                <Button variant="outlined" color="warning" onClick={restart} disabled={!!busy}>Servisi yeniden başlat</Button>
+                {info?.can_rollback && <Button variant="outlined" color="warning" onClick={rollback} disabled={!!busy || noService}>Önceki sürüme dön</Button>}
+                <Button variant="outlined" color="warning" onClick={restart} disabled={!!busy || noService}>Servisi yeniden başlat</Button>
               </Stack>
               <Typography variant="body2" color="text.secondary">
                 İnternet yoksa: plaka-guncelleme-*.zip dosyasını başka bir bilgisayarda GitHub'ın Releases sayfasından indirip "Zip yükle" ile verin.
@@ -136,7 +143,7 @@ export default function Maintenance() {
                     <TableCell align="right">{(b.size / 1048576).toFixed(1)} MB</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                       <Button size="small" href={`/api/maintenance/backups/${b.name}/download`}>İndir</Button>
-                      <Button size="small" color="warning" onClick={() => restore(b)} disabled={!!busy}>Geri yükle</Button>
+                      <Button size="small" color="warning" onClick={() => restore(b)} disabled={!!busy || noService}>Geri yükle</Button>
                     </TableCell>
                   </TableRow>
                 ))}

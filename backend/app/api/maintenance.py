@@ -43,10 +43,14 @@ def _read_status(s: Settings) -> dict | None:
         return None
 
 
-def _git(*args: str) -> str:
-    r = subprocess.run(["git", "-c", f"safe.directory={ROOT.as_posix()}", "-C", str(ROOT), *args],
-                       capture_output=True, text=True, timeout=10, check=False)
-    return r.stdout.strip() if r.returncode == 0 else ""
+def _git(*args: str, timeout: int = 10) -> str | None:
+    """Çıktı; hata/zaman aşımında None."""
+    try:
+        r = subprocess.run(["git", "-c", f"safe.directory={ROOT.as_posix()}", "-C", str(ROOT), *args],
+                           capture_output=True, text=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
 
 
 def _version() -> str:
@@ -84,6 +88,7 @@ def info(request: Request, _: User = Depends(require_admin)):
     log = s.data_dir / "logs" / "guncelleme.log"
     return {"version": _version(), "install": "git" if (ROOT / ".git").exists() else "zip",
             "can_rollback": (ROOT / "onceki-surum").exists(), "repo": s.update_repo,
+            "service": platform.is_service(),
             "status": _read_status(s),
             "log": "\n".join(log.read_text(encoding="utf-8-sig", errors="replace").splitlines()[-200:])
             if log.exists() else ""}
@@ -92,6 +97,11 @@ def info(request: Request, _: User = Depends(require_admin)):
 @router.post("/update/online")
 def update_online(request: Request, user: User = Depends(require_admin)):
     if (ROOT / ".git").exists():                     # git klonu: guncelle.ps1 git pull yapar
+        if _git("fetch", "-q", timeout=60) is None:
+            raise HTTPException(502, "GitHub'a ulaşılamadı (internet yok mu?). İnternet yoksa: Zip yükle")
+        head, upstream = _git("rev-parse", "--short", "HEAD"), _git("rev-parse", "--short", "@{u}")
+        if head and head == upstream:
+            return {"ok": True, "started": False, "message": f"Zaten güncel ({head})"}
         return _launch(request, user, "guncelleme", "")
     s = _s(request)
     try:   # shortcut: indirme istek içinde yapılır (büyük paket birkaç dk sürebilir); yavaşsa arka plana al

@@ -69,3 +69,28 @@ def test_guard_cannot_maintain(client):
     c.post("/api/auth/login", json={"username": "g", "password": "1234"})
     assert c.get("/api/maintenance/backups").status_code == 403
     assert c.post("/api/maintenance/restart").status_code == 403
+
+
+def test_git_up_to_date_without_launch(client, launched, monkeypatch, tmp_path):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(maintenance, "ROOT", tmp_path)
+    heads = {"HEAD": "abc123", "@{u}": "abc123"}
+    monkeypatch.setattr(maintenance, "_git", lambda *a, timeout=10: "" if a[0] == "fetch" else heads.get(a[-1]))
+    r = client.post("/api/maintenance/update/online").json()
+    assert r["started"] is False and "Zaten güncel" in r["message"] and not launched
+    heads["@{u}"] = "def456"
+    assert client.post("/api/maintenance/update/online").json()["started"] is True and launched
+    monkeypatch.setattr(maintenance, "_git", lambda *a, timeout=10: None)    # internet yok
+    assert client.post("/api/maintenance/update/online").status_code == 502
+
+
+def test_not_a_service_gives_clear_error(monkeypatch, tmp_path):
+    import os
+
+    from app import platform
+    monkeypatch.setattr(os, "name", "nt")
+    monkeypatch.setenv("USERNAME", "erte")
+    with pytest.raises(RuntimeError, match="servisi olarak çalışmıyor"):
+        platform.run_detached("echo", tmp_path)
+    monkeypatch.setenv("USERNAME", "PC01$")
+    assert platform.is_service()
