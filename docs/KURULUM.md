@@ -149,6 +149,24 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 
 Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.
 
+### Arayüzden güncelleme, yeniden başlatma ve yedekler (admin)
+
+Menü → **Güncelleme ve Yedek** (servis olarak kurulu olmalı; işler `deploy\windows\guncelle.ps1` ile SYSTEM zamanlanmış görevi olarak çalışır):
+
+| Düğme | Ne yapar |
+|---|---|
+| İnternetten güncelle | Git kurulumunda `git pull`; zip kurulumunda GitHub'daki son Release'in `plaka-guncelleme-*.zip` paketini indirir |
+| Zip yükle | İnternet yoksa: Releases sayfasından başka bir bilgisayarda indirilen zip'i yükler |
+| Önceki sürüme dön | Zip ile yapılan son güncellemeyi geri alır |
+| Servisi yeniden başlat | `net stop/start PlakaBariyer` |
+| Yedekler: Şimdi yedek al / İndir / Geri yükle | Veritabanı yedekleri (`dataackups`). Uygulama her gün kendisi yedek alır; her türden son 14 tutulur. Geri yüklemeden önce mevcut veritabanının yedeği alınır |
+
+Her güncellemeden önce veritabanı yedeklenir. Yeni sürüm açılmazsa (şema güncellemesi hatası dahil) eski koda **ve** o yedeğe kendiliğinden dönülür. Sonuç sayfada, ayrıntı `data\logs\guncelleme.log` dosyasında. `data\`, `config.yaml` ve fotoğraflara dokunulmaz.
+
+Yeni sürüm yayınlamak (geliştirme PC'si): commit + push → `deploy\windows\paket-yap.ps1 -Yayinla` (gh CLI ile GitHub Release).
+
+Veritabanı şeması değişirse `backendpp\db\migrations.py` listesinin sonuna adım eklenir; açılışta önce yedek alınır, adımlar tek tek ve geri alınabilir şekilde uygulanır.
+
 ### Sunucu PC'de arayüzün açılışta tam ekran başlaması
 
 1. Sunucu PC'de Chrome ile `http://localhost:8585` açın → adres çubuğunun sağındaki **Yükle** simgesine (veya ⋮ → *Yayınla, kaydet ve paylaş* → *Yükle*) tıklayın. Masaüstüne "Plaka Bariyer" kısayolu gelir; arayüz tarayıcı değil, ayrı bir pencere olarak açılır.

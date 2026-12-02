@@ -47,7 +47,7 @@ def test_purge_records(tmp_path):
     from app.services.retention import purge_records
 
     now = datetime(2026, 12, 2, tzinfo=UTC)
-    ago = lambda d: now - timedelta(days=d)  # noqa: E731
+    ago = lambda d: now - timedelta(days=d)
     init_engine(":memory:")
     with session_scope() as s:
         for eid, days in ((1, 400), (2, 400), (3, 800), (4, 10)):

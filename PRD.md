@@ -303,13 +303,13 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 **Kabul:** Elektrik kesilip gelince röle tetiklenmiyor; açma komutundan röle çekmesine kadar < 300 ms (yerel ağ).
 
 #### M5 · Veritabanı ve Temel Servisler
-- [~] M5.1 Şema + Alembic migration (Bölüm 5) 🟨 şema hazır (create_all); Alembic migration henüz yok
+- [x] M5.1 Şema + migration (Bölüm 5) ✅ 2026-12-02 — Alembic yerine `PRAGMA user_version` ile basit sıralı adımlar (`app/db/migrations.py`): yeni bağımlılık yok; bekleyen adım varsa önce yedek, her adım ayrı işlemde (ALTER dahil geri alınır); DB koddan yeniyse uygulama açılmaz
 - [x] M5.2 Daire (unit) CRUD ✅ 2026-11-25
 - [x] M5.3 Araç CRUD (plaka, daire, renk, tip, aktif) ✅ 2026-11-25
 - [x] M5.4 Olay kaydı ve sorgulama (filtre: tarih, kapı, plaka, karar) ✅ 2026-11-25
 - [x] M5.5 Görüntü saklama süresi ve otomatik temizlik (KVKK) ✅ 2026-11-25 — 2026-12-02: görüntü 30 gün, geçiş kaydı ve biten misafir izni 1 yıl, etiketli kayıt ve görüntüsü 2 yıl
 - [x] M5.6 Denetim izi (audit_log) ✅ 2026-11-25
-- [x] M5.7 Yedekleme: SQLite + görüntüler için günlük yedek scripti ✅ 2026-11-25 — python -m app.tools.backup
+- [x] M5.7 Yedekleme: SQLite + görüntüler için günlük yedek scripti ✅ 2026-11-25 — python -m app.tools.backup. 2026-12-02: uygulama her gün kendisi yedek alır; yedekler türlerine göre (günlük/elle/güncelleme öncesi/...) etiketlenir, her türden son 14 saklanır
 - [x] M5.8 MasterPTS abone listesi (xlsx) içe aktarma: daire + araç, tekrar çalıştırılabilir ✅ 2026-12-01 — python -m app.tools.import_masterpts pts.xlsx
 
 #### M6 · Web Arayüzü (Temel)
@@ -331,6 +331,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M7.5 Ön koşul kurulumu: Python, Node.js LTS, VC++ Runtime (`installers/indir.ps1`, `on-kosullar.ps1`, `kurulum.cmd`) ✅ 2026-11-25 — gerçek Windows'ta çalıştı
 - [x] M7.6 Kurulum kılavuzu (`docs/KURULUM.md`) ✅ 2026-11-25
 - [x] M7.7 ALPR modellerinin `data/models` altında tutulması (servis SYSTEM hesabıyla çalışınca yeniden indirmesin) ✅ 2026-11-25
+- [x] M7.9 Arayüzden bakım (admin, "Güncelleme ve Yedek" sayfası): internetten güncelleme (git klonunda git pull, değilse GitHub Release paketi), internetsiz zip yükleme, önceki sürüme dönme, servisi yeniden başlatma; veritabanı yedeklerini listeleme/indirme/geri yükleme. İşi guncelle.ps1 SYSTEM zamanlanmış görevi olarak yapar (servis durunca ölmez); güncelleme açılmazsa kod ve veritabanı yedeği birlikte geri döner. `paket-yap.ps1 -Yayinla` Release yayınlar ✅ 2026-12-02 — birim testleri + guncelle.ps1 yedek geri yükleme modu yerelde çalıştırıldı; servis üzerinden uçtan uca güncelleme sahada denenecek
 - [x] M7.8 Sunucu PC'de masaüstü uygulaması: arayüz Chrome'da uygulama olarak kurulur (manifest), açılışta tam ekran başlar (`deploy/windows/baslangic-kisayolu.ps1`); service worker arayüzü önbellekten açar, servis hazır olana kadar "Program açılıyor" gösterir ✅ 2026-12-02 — servis kapalı/açılış geçişi tarayıcıda doğrulandı; Chrome'da kurulum ve başlangıç kısayolu sahada denenecek. Diğer PC'lerden kurulum HTTPS ister (sonra)
 
 **FAZ 1 Kabul:** Windows'ta servis olarak çalışan sistem, kayıtlı araçlara otomatik açıyor, şüphelileri UI'ya düşürüyor, internet yokken tam çalışıyor.
@@ -505,3 +506,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.16 | M5.5: geçiş kayıtları 1 yıl, etiketli kayıtlar ve görüntüleri 2 yıl, biten misafir izinleri 1 yıl sonra otomatik silinir (`event_retention_days`, `label_retention_days`). Aydınlatma metnine süreler yazıldı; sakin bilgileri ayrılıştan sonra en geç 6 ay içinde yönetimce silinir. |
 | 2026-12-02 | 0.17 | M7.8: arayüz sunucu PC'de masaüstü uygulaması gibi kurulur (manifest + simgeler) ve `baslangic-kisayolu.ps1` ile açılışta tam ekran başlar. Service worker arayüz dosyalarını önbellekte tutar; servis geç açılırsa "Lütfen bekleyin, program açılıyor" gösterilir, servis gelince kendiliğinden giriş ekranına geçer. |
 | 2026-12-02 | 0.18 | M6.1: giriş ekranı hesap simgeleriyle (yönetici + görevliler), sadece parola; hatırlanan parolayla tek tıkla giriş; oturum çıkışa kadar açık. Görevli yalnızca canlı ekranı görür ve bariyeri açar; misafir ekleme, olay çözme, daire/araç/misafir listeleri ve test uçları admin'e alındı. Parola en az 4 karakter, Ayarlar'da parola değiştirme. |
+| 2026-12-02 | 0.19 | M7.9: "Güncelleme ve Yedek" sayfası — arayüzden güncelleme (git/GitHub Release/zip), servisi yeniden başlatma, önceki sürüme dönme, yedek listeleme/indirme/geri yükleme. Günlük otomatik DB yedeği. M5.1: user_version tabanlı migration (Alembic yerine). Güncelleme açılmazsa veritabanı da güncelleme öncesi yedeğe döner. |

@@ -2,7 +2,6 @@
 import json
 
 from fastapi.testclient import TestClient
-from test_api import client  # noqa: F401  (fixture)
 
 from app.core.config import GateCfg, RelayCfg, Settings
 from app.main import create_app
@@ -17,7 +16,7 @@ def _gate(**kw):
     return g
 
 
-def test_list_and_create(client):  # noqa: F811
+def test_list_and_create(client):
     c = client
     ids = [g["id"] for g in c.get("/api/settings/gates").json()]
     assert ids == ["giris", "cikis"]
@@ -33,7 +32,7 @@ def test_list_and_create(client):  # noqa: F811
     assert [g["id"] for g in data["gates"]] == ["giris", "cikis", "otopark"]
 
 
-def test_update_keeps_cooldown_and_validates(client):  # noqa: F811
+def test_update_keeps_cooldown_and_validates(client):
     c = client
     proc = c.app_ref.state.processor
     proc.gates["giris"].last_open_ts = 123.0
@@ -54,7 +53,7 @@ def test_update_keeps_cooldown_and_validates(client):  # noqa: F811
     assert c.put("/api/settings/gates/yok", json=dict(g, id="yok")).status_code == 404
 
 
-def test_relay_switch_to_esp(client):  # noqa: F811
+def test_relay_switch_to_esp(client):
     c = client
     g = c.get("/api/settings/gates").json()[0]
     g["relay"] = {"url": "http://127.0.0.1:9", "token": "x", "pulse_ms": 500, "timeout_s": 0.2}
@@ -71,7 +70,7 @@ def test_relay_switch_to_esp(client):  # noqa: F811
         assert row.detail["relay"]["token"] == "***"
 
 
-def test_delete(client):  # noqa: F811
+def test_delete(client):
     c = client
     assert c.delete("/api/settings/gates/cikis").status_code == 200
     assert "cikis" not in c.app_ref.state.processor.gates
@@ -87,13 +86,13 @@ def test_runtime_overrides_config_on_restart(tmp_path):
         assert list(app.state.processor.gates) == ["otopark"]
 
 
-def test_camera_test_bad_url(client):  # noqa: F811
+def test_camera_test_bad_url(client):
     r = client.post("/api/settings/camera-test", json={"url": "/yok/boyle/bir/dosya.mp4"})
     assert r.status_code == 200
     assert r.json()["ok"] is False
 
 
-def test_guard_cannot_edit(client):  # noqa: F811
+def test_guard_cannot_edit(client):
     c = client
     c.post("/api/users", json={"username": "gorevli", "password": "123456", "role": "guard"})
     c.post("/api/auth/logout")
@@ -101,7 +100,7 @@ def test_guard_cannot_edit(client):  # noqa: F811
     assert c.get("/api/settings/gates").status_code == 403
 
 
-def test_relay_devices_and_test(client):  # noqa: F811
+def test_relay_devices_and_test(client):
     c = client
     assert isinstance(c.get("/api/settings/relay-devices").json()["usb_hid"], list)
     assert c.post("/api/settings/relay-test", json={"url": "mock", "pulse_ms": 700}).json()["ok"]

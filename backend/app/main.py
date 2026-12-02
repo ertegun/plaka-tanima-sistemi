@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import select
 
 from . import __version__
-from .api import auth, events, gate_settings, gates, registry, system
+from .api import auth, events, gate_settings, gates, maintenance, registry, system
 from .core.config import DecisionCfg, GateCfg, Settings, load_settings
 from .core.security import hash_password
 from .db.models import User
@@ -28,6 +28,7 @@ from .services.bus import bus
 from .services.gate_admin import GateManager
 from .services.processor import Processor
 from .services.retention import purge_images, purge_records
+from .tools.backup import has_backup_today, make_backup
 from .vision.alpr import Recognizer, make_recognizer
 
 log = logging.getLogger("app")
@@ -80,6 +81,8 @@ async def _housekeeping(settings: Settings, proc: Processor) -> None:
     n = 0
     while True:
         try:
+            if n % 60 == 0 and not await asyncio.to_thread(has_backup_today, settings):   # günde bir DB yedeği
+                await asyncio.to_thread(make_backup, settings, "gunluk")
             if n % 360 == 0:                      # ~6 saatte bir
                 await asyncio.to_thread(purge_records, settings)   # önce kayıtlar: süresi biten etiketlilerin görüntüleri de gider
                 await asyncio.to_thread(purge_images, settings)
@@ -96,7 +99,8 @@ def create_app(settings: Settings | None = None, recognizer: Recognizer | None =
     settings = settings or load_settings()
     setup_logging(settings)
     apply_runtime_overrides(settings)
-    init_engine(":memory:" if str(settings.db_path).endswith(":memory:") else settings.db_path)
+    init_engine(":memory:" if str(settings.db_path).endswith(":memory:") else settings.db_path,
+                before_migrate=lambda: make_backup(settings, "migration"))
     ensure_admin(settings)
 
     @asynccontextmanager
@@ -129,7 +133,7 @@ def create_app(settings: Settings | None = None, recognizer: Recognizer | None =
     app.state.gate_manager = GateManager(app)
 
     for r in (auth.router, registry.router, events.router, gates.router, gate_settings.router,
-              system.router):
+              system.router, maintenance.router):
         app.include_router(r)
 
     if (FRONTEND / "index.html").exists():

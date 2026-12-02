@@ -70,6 +70,7 @@ class Settings(BaseModel):
     decision: DecisionCfg = Field(default_factory=DecisionCfg)
     gates: list[GateCfg] = Field(default_factory=list)
     dev_mode: bool = True           # simülasyon uçlarını açar
+    update_repo: str = "ertegun/plaka-tanima-sistemi"   # arayüzden güncelleme: GitHub release (git klonu değilse)
 
     @property
     def db_path(self) -> Path:

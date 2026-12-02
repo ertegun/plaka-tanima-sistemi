@@ -1,18 +1,19 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from sqlalchemy import event
+from sqlalchemy import event, inspect
 from sqlmodel import Session, SQLModel, create_engine
 
 from . import models  # noqa: F401  (tabloları kaydeder)
+from .migrations import migrate
 
 _engine = None
 
 
-def init_engine(db_path: Path | str):
+def init_engine(db_path: Path | str, before_migrate: Callable[[], None] | None = None):
     global _engine
     url = "sqlite://" if str(db_path) == ":memory:" else f"sqlite:///{Path(db_path).as_posix()}"
     kw: dict = {"connect_args": {"check_same_thread": False}}
@@ -29,7 +30,9 @@ def init_engine(db_path: Path | str):
         cur.execute("PRAGMA foreign_keys=ON")
         cur.close()
 
+    fresh = url == "sqlite://" or not inspect(_engine).has_table("users")
     SQLModel.metadata.create_all(_engine)
+    migrate(_engine, fresh, before=before_migrate)
     return _engine
 
 

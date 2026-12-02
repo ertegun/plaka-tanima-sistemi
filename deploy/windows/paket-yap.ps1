@@ -3,16 +3,19 @@
 #   -Hafif                 : Python paketleri olmadan (birkaç MB). pyproject.toml'daki bağımlılıklar değişmediyse yeterli;
 #                            değiştiyse sahada paket kurulumu başarısız olur ve guncelle.cmd eski sürüme döner.
 #   -Tam                   : + Python/Node/VC++ kurulum dosyaları, ALPR modelleri, NSSM → sahada ilk kurulum (kurulum.cmd)
-# Kullanım: powershell -ExecutionPolicy Bypass -File deploy\windows\paket-yap.ps1 [-Tam | -Hafif] [-Hedef E:\] [-IndirmeYok]
+#   -Yayinla               : güncelleme zip'ini GitHub Release olarak yayınlar (gh CLI); sahada arayüzden "İnternetten güncelle"
+#                            ve internetsiz sahalar için Releases sayfasından indirilip "Zip yükle"
+# Kullanım: powershell -ExecutionPolicy Bypass -File deploy\windows\paket-yap.ps1 [-Tam | -Hafif] [-Hedef E:\] [-IndirmeYok] [-Yayinla]
 # Çıktı: paketler\plaka-guncelleme-<sürüm>.zip  (veya plaka-kurulum-<sürüm>.zip)
 # Zip'e asla girmeyenler: data\ (veritabanı, fotoğraflar), backend\config.yaml ve config.h (gizli anahtarlar),
 #   .venv, node_modules (bilgisayara özgü).
-param([switch]$Tam, [switch]$Hafif, [string]$Hedef = "", [switch]$IndirmeYok)
+param([switch]$Tam, [switch]$Hafif, [string]$Hedef = "", [switch]$IndirmeYok, [switch]$Yayinla)
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 if ($Tam -and $Hafif) { throw "-Tam ve -Hafif birlikte kullanılamaz" }
 $tur = $(if ($Tam) { "kurulum" } else { "guncelleme" })
 if ($Hafif) { $IndirmeYok = $true }
+if ($Yayinla -and ($Tam -or $Hafif)) { throw "-Yayinla sadece tam güncelleme paketiyle (Python paketleri dahil) kullanılır" }
 
 if (-not $IndirmeYok) {   # Python paketleri, modeller, NSSM: eksik/yeni olanları indirir (bağımlılık değiştiyse şart)
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root "installers\indir.ps1")
@@ -60,5 +63,11 @@ if ($Hedef) { Copy-Item $zip $Hedef -Force; $zip = Join-Path $Hedef (Split-Path 
 
 Write-Host ("Hazır ({0} MB): {1}" -f [math]::Round((Get-Item $zip).Length / 1MB), $zip) -ForegroundColor Green
 if ($kirli) { Write-Host "Uyarı: commitlenmemiş değişiklikler pakete girdi." -ForegroundColor Yellow }
+if ($Yayinla) {
+    if ($kirli) { throw "Commitlenmemiş değişiklik var: yayınlamadan önce commit + push yapın" }
+    Write-Host "GitHub Release yayınlanıyor: $surum" -ForegroundColor Cyan
+    & gh release create "v$surum" $zip --target $commit --title "Sürüm $surum" --notes "Sahada: Güncelleme ve Yedek → İnternetten güncelle, ya da bu zip'i indirip Zip yükle."
+    if ($LASTEXITCODE) { throw "gh release create başarısız (gh auth login yapıldı mı, commit push edildi mi?)" }
+}
 if ($Tam) { Write-Host "Sahada: zip'i C:\plaka-tanima-sistemi klasörüne açın, kurulum.cmd'yi çalıştırın." }
 else { Write-Host "Sahada: zip'i C:\plaka-tanima-sistemi klasörüne kopyalayın (açmayın), guncelle.cmd'yi çalıştırın." }
