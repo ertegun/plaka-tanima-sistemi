@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "D:\\GitHub\\plaka-tanima-sistemi\\backend\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "app"],
+      "cwd": "D:\\GitHub\\plaka-tanima-sistemi\\backend",
+      "port": 8585
+    },
+    {
+      "name": "arayuz-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--host"],
+      "cwd": "D:\\GitHub\\plaka-tanima-sistemi\\frontend",
+      "port": 5173
+    }
+  ]
+}
