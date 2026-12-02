@@ -100,7 +100,7 @@ export default function EventDetail({ id, onClose, onChanged }: { id: number | n
 
             <Box>
               <Typography variant="subtitle2" gutterBottom>Karar gerekçesi</Typography>
-              <Box component="pre" sx={{ bgcolor: "grey.50", border: 1, borderColor: "divider", borderRadius: 1, p: 1.5, m: 0, fontSize: 12, maxHeight: 260, overflow: "auto" }}>
+              <Box component="pre" sx={{ bgcolor: "action.hover", border: 1, borderColor: "divider", borderRadius: 1, p: 1.5, m: 0, fontSize: 12, maxHeight: 260, overflow: "auto" }}>
                 {JSON.stringify(r, null, 2)}
               </Box>
             </Box>

@@ -39,7 +39,7 @@ export function Thumb({ path, height = 64, width }: { path: string | null | unde
   if (!src) return null;
   return (
     <Box component="img" src={src} loading="lazy" alt=""
-      sx={{ height, width: width ?? "auto", maxWidth: "100%", alignSelf: "flex-start", objectFit: "cover", borderRadius: 1, bgcolor: "grey.200", display: "block" }} />
+      sx={{ height, width: width ?? "auto", maxWidth: "100%", alignSelf: "flex-start", objectFit: "cover", borderRadius: 1, bgcolor: "action.hover", display: "block" }} />
   );
 }
 

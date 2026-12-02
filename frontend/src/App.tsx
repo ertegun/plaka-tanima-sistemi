@@ -1,6 +1,6 @@
 import {
-  AppBar, Box, Button, CircularProgress, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Toolbar,
-  Tooltip, Typography,
+  AppBar, Box, Button, CircularProgress, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, Toolbar,
+  Tooltip, Typography, useColorScheme,
 } from "@mui/material";
 import CameraIcon from "@mui/icons-material/Videocam";
 import HistoryIcon from "@mui/icons-material/History";
@@ -12,8 +12,11 @@ import LabelIcon from "@mui/icons-material/FactCheck";
 import SettingsIcon from "@mui/icons-material/Settings";
 import ScienceIcon from "@mui/icons-material/Science";
 import CircleIcon from "@mui/icons-material/Circle";
+import MenuIcon from "@mui/icons-material/Menu";
+import DarkIcon from "@mui/icons-material/DarkMode";
+import LightIcon from "@mui/icons-material/LightMode";
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth, useLive } from "./context";
 import Live from "./pages/Live";
 import History from "./pages/History";
@@ -26,7 +29,8 @@ import Settings from "./pages/Settings";
 import TestPage from "./pages/TestPage";
 import Login from "./pages/Login";
 
-const DRAWER = 220;
+const DRAWER_OPEN = 190;
+const DRAWER_MINI = 76;
 
 interface NavItem { path: string; label: string; icon: ReactNode; admin?: boolean; el: ReactNode }
 const NAV: NavItem[] = [
@@ -44,35 +48,60 @@ const NAV: NavItem[] = [
 function Shell() {
   const { user, logout, isAdmin } = useAuth();
   const { connected } = useLive();
+  const { mode, systemMode, setMode } = useColorScheme();
+  const dark = (mode === "system" ? systemMode : mode) === "dark";
   const loc = useLocation();
   const nav = useNavigate();
   const items = NAV.filter((n) => !n.admin || isAdmin);
+  const [open, setOpen] = useState(() => localStorage.getItem("menuAcik") === "1");
+  const width = open ? DRAWER_OPEN : DRAWER_MINI;
+  const toggle = () => setOpen((o) => { localStorage.setItem("menuAcik", o ? "0" : "1"); return !o; });
 
   return (
     <Box sx={{ display: "flex" }}>
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ zIndex: (t) => t.zIndex.drawer + 1, borderBottom: 1, borderColor: "divider" }}>
-        <Toolbar>
+        <Toolbar variant="dense">
+          <Tooltip title={open ? "Menüyü daralt" : "Menüyü genişlet"}>
+            <IconButton edge="start" onClick={toggle} sx={{ mr: 1 }} aria-label="Menüyü aç/kapat"><MenuIcon /></IconButton>
+          </Tooltip>
           <Typography variant="h6" sx={{ fontWeight: 700, flex: 1 }}>Plaka Bariyer</Typography>
           <Tooltip title={connected ? "Canlı bağlantı açık" : "Canlı bağlantı yok"}>
             <CircleIcon sx={{ fontSize: 12, mr: 1.5, color: connected ? "success.main" : "error.main" }} />
+          </Tooltip>
+          <Tooltip title={dark ? "Açık tema" : "Koyu tema"}>
+            <IconButton onClick={() => setMode(dark ? "light" : "dark")} sx={{ mr: 1 }} aria-label="Temayı değiştir">
+              {dark ? <LightIcon /> : <DarkIcon />}
+            </IconButton>
           </Tooltip>
           <Typography variant="body2" color="text.secondary" sx={{ mr: 2 }}>{user?.username} ({user?.role === "admin" ? "admin" : "görevli"})</Typography>
           <Button color="inherit" onClick={logout}>Çıkış</Button>
         </Toolbar>
       </AppBar>
-      <Drawer variant="permanent" sx={{ width: DRAWER, flexShrink: 0, "& .MuiDrawer-paper": { width: DRAWER, boxSizing: "border-box" } }}>
-        <Toolbar />
-        <List>
+      <Drawer variant="permanent" sx={{
+        width, flexShrink: 0, transition: "width .2s",
+        "& .MuiDrawer-paper": { width, boxSizing: "border-box", overflowX: "hidden", transition: "width .2s" },
+      }}>
+        <Toolbar variant="dense" />
+        <List dense>
           {items.map((n) => (
-            <ListItemButton key={n.path} selected={loc.pathname.startsWith(n.path)} onClick={() => nav(n.path)}>
-              <ListItemIcon sx={{ minWidth: 40 }}>{n.icon}</ListItemIcon>
-              <ListItemText primary={n.label} />
+            <ListItemButton
+              key={n.path} selected={loc.pathname.startsWith(n.path)} onClick={() => nav(n.path)}
+              sx={open ? { py: 0.75 } : { flexDirection: "column", py: 1, px: 0.5 }}
+            >
+              <ListItemIcon sx={{ minWidth: open ? 34 : 0, justifyContent: "center" }}>{n.icon}</ListItemIcon>
+              <ListItemText
+                primary={n.label}
+                sx={{ m: 0, textAlign: open ? "left" : "center" }}
+                slotProps={{ primary: { sx: open
+                  ? { fontSize: 13.5 }
+                  : { fontSize: 10.5, lineHeight: 1.15, mt: 0.25 } } }}
+              />
             </ListItemButton>
           ))}
         </List>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, p: 3, minWidth: 0 }}>
-        <Toolbar />
+        <Toolbar variant="dense" />
         <Routes>
           {items.map((n) => <Route key={n.path} path={n.path} element={n.el} />)}
           <Route path="*" element={<Navigate to="/canli" replace />} />
