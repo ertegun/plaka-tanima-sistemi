@@ -140,6 +140,7 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 
 | İş | Komut |
 |---|---|
+| Servisi kur / yeniden kur | `servis-kur.cmd`'ye çift tıklayın (yönetici onayı ister) |
 | Servis durumu | `nssm status PlakaBariyer` |
 | Yeniden başlat | `nssm restart PlakaBariyer` |
 | Loglar | `data\logs\app.log` |
