@@ -149,6 +149,13 @@ Değişiklikten sonra uygulamayı yeniden başlatın (servis kuruluysa: `nssm re
 
 Günlük yedek için Windows **Görev Zamanlayıcı**'da yukarıdaki yedek komutunu her gece çalışacak şekilde ekleyin.
 
+### Sunucu PC'de arayüzün açılışta tam ekran başlaması
+
+1. Sunucu PC'de Chrome ile `http://localhost:8585` açın → adres çubuğunun sağındaki **Yükle** simgesine (veya ⋮ → *Yayınla, kaydet ve paylaş* → *Yükle*) tıklayın. Masaüstüne "Plaka Bariyer" kısayolu gelir; arayüz tarayıcı değil, ayrı bir pencere olarak açılır.
+2. `deploy\windows\baslangic-kisayolu.ps1` → sağ tık "PowerShell ile çalıştır". Bilgisayar açılınca uygulama tam ekran başlar (F11: pencere, Alt+F4: kapat). Kaldırmak için `-Kaldir` ile çalıştırın.
+
+Servis henüz açılmamışsa arayüz önbellekten açılır ve "Lütfen bekleyin, program açılıyor" yazar; servis gelince kendiliğinden giriş ekranına geçer. Windows'un şifresiz otomatik oturum açması gerekir. Başka PC'lerden "Yükle" seçeneği HTTPS olmadan çıkmaz (o PC'lerde normal tarayıcıyla girin).
+
 ## 8. Sorun giderme
 
 | Belirti | Çözüm |

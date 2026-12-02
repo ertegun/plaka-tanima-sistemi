@@ -331,6 +331,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M7.5 Ön koşul kurulumu: Python, Node.js LTS, VC++ Runtime (`installers/indir.ps1`, `on-kosullar.ps1`, `kurulum.cmd`) ✅ 2026-11-25 — gerçek Windows'ta çalıştı
 - [x] M7.6 Kurulum kılavuzu (`docs/KURULUM.md`) ✅ 2026-11-25
 - [x] M7.7 ALPR modellerinin `data/models` altında tutulması (servis SYSTEM hesabıyla çalışınca yeniden indirmesin) ✅ 2026-11-25
+- [x] M7.8 Sunucu PC'de masaüstü uygulaması: arayüz Chrome'da uygulama olarak kurulur (manifest), açılışta tam ekran başlar (`deploy/windows/baslangic-kisayolu.ps1`); service worker arayüzü önbellekten açar, servis hazır olana kadar "Program açılıyor" gösterir ✅ 2026-12-02 — servis kapalı/açılış geçişi tarayıcıda doğrulandı; Chrome'da kurulum ve başlangıç kısayolu sahada denenecek. Diğer PC'lerden kurulum HTTPS ister (sonra)
 
 **FAZ 1 Kabul:** Windows'ta servis olarak çalışan sistem, kayıtlı araçlara otomatik açıyor, şüphelileri UI'ya düşürüyor, internet yokken tam çalışıyor.
 
@@ -502,3 +503,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.14 | M5.5: otomatik görüntü temizliği etiketli olayların fotoğraflarını korur (M9 eğitim verisi kaybolmasın); gün klasörü artık dosya dosya temizlenir. |
 | 2026-12-02 | 0.15 | KVKK aydınlatma metni ve giriş levhası metni taslağı: `docs/KVKK-AYDINLATMA.md` (site adı, iletişim ve saklama süreleri doldurulacak). |
 | 2026-12-02 | 0.16 | M5.5: geçiş kayıtları 1 yıl, etiketli kayıtlar ve görüntüleri 2 yıl, biten misafir izinleri 1 yıl sonra otomatik silinir (`event_retention_days`, `label_retention_days`). Aydınlatma metnine süreler yazıldı; sakin bilgileri ayrılıştan sonra en geç 6 ay içinde yönetimce silinir. |
+| 2026-12-02 | 0.17 | M7.8: arayüz sunucu PC'de masaüstü uygulaması gibi kurulur (manifest + simgeler) ve `baslangic-kisayolu.ps1` ile açılışta tam ekran başlar. Service worker arayüz dosyalarını önbellekte tutar; servis geç açılırsa "Lütfen bekleyin, program açılıyor" gösterilir, servis gelince kendiliğinden giriş ekranına geçer. |

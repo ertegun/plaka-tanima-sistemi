@@ -1,6 +1,6 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
+import { Box, CircularProgress, CssBaseline, ThemeProvider, Typography, createTheme } from "@mui/material";
 import { trTR } from "@mui/material/locale";
 import App from "./App";
 import { AuthProvider, LiveProvider, ToastProvider } from "./context";
@@ -24,17 +24,43 @@ const theme = createTheme(
   trTR,
 );
 
+// Arayüz önbellekten (sw.js) açılıp servis henüz hazır değilse API'ye ulaşana kadar bekleme ekranı
+function ServisBekle({ children }: { children: ReactNode }) {
+  const [hazir, setHazir] = useState(false);
+  useEffect(() => {
+    let bitti = false;
+    let t: number | undefined;
+    const dene = () => fetch("/api/status", { cache: "no-store" }).then(
+      () => { if (!bitti) setHazir(true); },   // herhangi bir HTTP yanıtı (401 dahil) = servis ayakta
+      () => { if (!bitti) t = window.setTimeout(dene, 2000); },
+    );
+    dene();
+    return () => { bitti = true; clearTimeout(t); };
+  }, []);
+  if (hazir) return children;
+  return (
+    <Box sx={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
+      <CircularProgress size={56} />
+      <Typography variant="h5">Lütfen bekleyin, program açılıyor…</Typography>
+    </Box>
+  );
+}
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider theme={theme} defaultMode="dark">
       <CssBaseline />
-      <ToastProvider>
-        <AuthProvider>
-          <LiveProvider>
-            <App />
-          </LiveProvider>
-        </AuthProvider>
-      </ToastProvider>
+      <ServisBekle>
+        <ToastProvider>
+          <AuthProvider>
+            <LiveProvider>
+              <App />
+            </LiveProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </ServisBekle>
     </ThemeProvider>
   </StrictMode>,
 );
