@@ -21,8 +21,11 @@ if (-not $nssm) { throw "NSSM bulunamadı. 'winget install NSSM.NSSM' ile kurup 
 $logDir = Join-Path $Backend "..\data\logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 
+# Servis henüz yoksa nssm stderr'e yazar; PS 5.1'de "Stop" altında bu betiği keser
+$ErrorActionPreference = "Continue"
 & $nssm stop $Name 2>$null | Out-Null
 & $nssm remove $Name confirm 2>$null | Out-Null
+$ErrorActionPreference = "Stop"
 & $nssm install $Name $Python "-m" "app"
 & $nssm set $Name AppDirectory $Backend
 & $nssm set $Name AppEnvironmentExtra "PYTHONUTF8=1"
