@@ -2,6 +2,10 @@
 # NSSM yoksa: winget install NSSM.NSSM   veya   choco install nssm
 param([string]$Name = "PlakaBariyer")
 $ErrorActionPreference = "Stop"
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw "Yönetici yetkisi gerekli: PowerShell'e sağ tıklayıp 'Yönetici olarak çalıştır' ile açın, sonra tekrar deneyin."
+}
 $Backend = Resolve-Path "$PSScriptRoot\..\..\backend"
 $Python = Join-Path $Backend ".venv\Scripts\python.exe"
 if (-not (Test-Path $Python)) { throw "Önce deploy\windows\install.ps1 çalıştırın." }
@@ -27,6 +31,7 @@ $ErrorActionPreference = "Continue"
 & $nssm remove $Name confirm 2>$null | Out-Null
 $ErrorActionPreference = "Stop"
 & $nssm install $Name $Python "-m" "app"
+if ($LASTEXITCODE) { throw "Servis kurulamadı (nssm install çıkış kodu $LASTEXITCODE)." }
 & $nssm set $Name AppDirectory $Backend
 & $nssm set $Name AppEnvironmentExtra "PYTHONUTF8=1"
 & $nssm set $Name DisplayName "Plaka Bariyer"
