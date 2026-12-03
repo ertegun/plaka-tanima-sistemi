@@ -14,7 +14,17 @@ from pathlib import Path
 from sqlmodel import Session, col, select
 
 from ..core.config import GateCfg, Settings
-from ..db.models import AuditLog, Event, FrameRead, GuestPass, Label, Presence, Unit, Vehicle, utcnow
+from ..db.models import (
+    AuditLog,
+    Event,
+    FrameRead,
+    GuestPass,
+    Label,
+    Presence,
+    Unit,
+    Vehicle,
+    utcnow,
+)
 from ..db.session import session_scope
 from ..decision.engine import AUTO_OPEN, LOGGED, SUSPICIOUS, Context, Decision, decide
 from ..matching import Candidate, normalize
