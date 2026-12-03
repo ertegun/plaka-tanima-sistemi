@@ -139,3 +139,14 @@ def test_accounts_and_guard_limits(client):
                               ("get", "/api/units", None), ("get", "/api/vehicles", None),
                               ("get", "/api/guests", None)):
         assert getattr(c, method)(url, **({"json": body} if body else {})).status_code == 403, url
+
+
+def test_kvkk_site_settings(client, tmp_path):
+    r = client.get("/api/settings/kvkk").json()
+    assert r["retention_days"] == 30 and r["event_retention_days"] == 365 and r["label_retention_days"] == 730
+    assert r["site"]["name"] == ""
+    site = {"name": " BGK Park Evleri ", "address": "Bağcılar", "email": "", "phone": ""}
+    assert client.put("/api/settings/site", json=site).status_code == 200
+    assert client.get("/api/settings/kvkk").json()["site"]["name"] == "BGK Park Evleri"
+    import json
+    assert json.loads((tmp_path / "runtime.json").read_text("utf-8"))["site"]["name"] == "BGK Park Evleri"

@@ -63,6 +63,14 @@ class AlprCfg(BaseModel):
     providers: list[str] = Field(default_factory=lambda: ["CPUExecutionProvider"])
 
 
+class SiteCfg(BaseModel):
+    """KVKK aydınlatma metnindeki veri sorumlusu bilgileri (arayüzden düzenlenir)."""
+    name: str = ""
+    address: str = ""
+    email: str = ""
+    phone: str = ""
+
+
 class HttpCfg(BaseModel):
     host: str = "0.0.0.0"
     port: int = 8585
@@ -75,6 +83,7 @@ class Settings(BaseModel):
     retention_days: int = 30          # geçiş görüntüleri (gün)
     event_retention_days: int = 365   # geçiş kayıtları ve biten misafir izinleri
     label_retention_days: int = 730   # etiketli olaylar ve görüntüleri (eğitim verisi)
+    site: SiteCfg = Field(default_factory=SiteCfg)
     alpr: AlprCfg = Field(default_factory=AlprCfg)
     decision: DecisionCfg = Field(default_factory=DecisionCfg)
     gates: list[GateCfg] = Field(default_factory=list)

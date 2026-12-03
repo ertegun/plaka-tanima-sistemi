@@ -12,6 +12,7 @@ import LabelIcon from "@mui/icons-material/FactCheck";
 import SettingsIcon from "@mui/icons-material/Settings";
 import MaintenanceIcon from "@mui/icons-material/SystemUpdateAlt";
 import ScienceIcon from "@mui/icons-material/Science";
+import PolicyIcon from "@mui/icons-material/Policy";
 import CircleIcon from "@mui/icons-material/Circle";
 import MenuIcon from "@mui/icons-material/Menu";
 import DarkIcon from "@mui/icons-material/DarkMode";
@@ -30,6 +31,7 @@ import Settings from "./pages/Settings";
 import TestPage from "./pages/TestPage";
 import Login from "./pages/Login";
 import Maintenance from "./pages/Maintenance";
+import Kvkk from "./pages/Kvkk";
 
 const DRAWER_OPEN = 190;
 const DRAWER_MINI = 76;
@@ -45,6 +47,7 @@ const NAV: NavItem[] = [
   { path: "/etiketle", label: "Etiketleme", icon: <LabelIcon />, admin: true, el: <Labeling /> },
   { path: "/bakim", label: "Güncelleme ve Yedek", icon: <MaintenanceIcon />, admin: true, el: <Maintenance /> },
   { path: "/ayarlar", label: "Ayarlar", icon: <SettingsIcon />, admin: true, el: <Settings /> },
+  { path: "/kvkk", label: "KVKK Metni", icon: <PolicyIcon />, admin: true, el: <Kvkk /> },
   { path: "/test", label: "Test", admin: true, icon: <ScienceIcon />, el: <TestPage /> },
 ];
 

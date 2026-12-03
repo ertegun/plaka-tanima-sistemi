@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, WebSocket
 from pydantic import BaseModel
 
-from ..core.config import DecisionCfg
+from ..core.config import DecisionCfg, SiteCfg
 from ..core.security import read_token
 from ..db.models import AuditLog, User
 from ..db.session import session_scope
@@ -55,6 +55,27 @@ def put_decision(body: DecisionCfg, request: Request, user: User = Depends(requi
     write_runtime(st.settings, "decision", body.model_dump())
     with session_scope() as s:
         s.add(AuditLog(user=actor(user), action="decision_update", detail=body.model_dump()))
+        s.commit()
+    return body
+
+
+@router.get("/settings/kvkk")
+def get_kvkk(request: Request, _: User = Depends(current_user)):
+    """Aydınlatma metni için veri sorumlusu bilgisi ve geçerli saklama süreleri (gün)."""
+    st = request.app.state.settings
+    return {"site": st.site, "retention_days": st.retention_days,
+            "event_retention_days": st.event_retention_days,
+            "label_retention_days": st.label_retention_days}
+
+
+@router.put("/settings/site")
+def put_site(body: SiteCfg, request: Request, user: User = Depends(require_admin)):
+    body = SiteCfg(**{k: v.strip() for k, v in body.model_dump().items()})
+    st = request.app.state
+    st.settings.site = body
+    write_runtime(st.settings, "site", body.model_dump())
+    with session_scope() as s:
+        s.add(AuditLog(user=actor(user), action="site_update", detail=body.model_dump()))
         s.commit()
     return body
 

@@ -111,7 +111,7 @@ Kurulum bu dosyayı `config.example.yaml`'dan üretir. Rastgele bir `secret_key`
 | `event_retention_days` | Geçiş kayıtları ve biten misafir izinleri, gün (varsayılan 365) |
 | `label_retention_days` | Etiketli kayıtlar ve görüntüleri, gün (varsayılan 730) |
 
-Bu süreler `docs/KVKK-AYDINLATMA.md`'deki saklama tablosuyla aynı tutulmalıdır.
+KVKK aydınlatma metni arayüzde **KVKK Metni** sayfasında bu sürelerle otomatik oluşur; site adı ve adresi oradan girilir, "PDF indir" ile PDF alınır.
 
 **Kamera adresi örnekleri:**
 - Hikvision: `rtsp://kullanici:parola@IP:554/Streaming/Channels/101` (ana), `.../102` (alt)
