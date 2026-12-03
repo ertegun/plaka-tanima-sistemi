@@ -48,6 +48,19 @@ export function ReadText({ value }: { value: string }) {
 }
 
 /** Türkçe + doğal sıralama: "A 2" < "A 10", "Ç" doğru yerde. */
+/** Eşleşen aracın sahibi ve dairesi: plakayı ezbere bilmeyen görevli isimden tanısın. */
+export function Owner({ e }: { e: { owner_name?: string; unit_label?: string; candidate_kind?: string | null } }) {
+  if (!e.owner_name && !e.unit_label) return <Box component="span" sx={{ color: "text.disabled" }}>—</Box>;
+  return (
+    <Box component="span" sx={{ whiteSpace: "nowrap" }}>
+      {e.owner_name}
+      <Box component="span" sx={{ color: "text.secondary", ml: e.owner_name ? 0.75 : 0 }}>
+        {e.unit_label}{e.candidate_kind === "guest" && " · misafir"}
+      </Box>
+    </Box>
+  );
+}
+
 export const natCmp = new Intl.Collator("tr", { numeric: true, sensitivity: "base" }).compare;
 
 const isEmpty = (v: unknown) => v == null || v === "";

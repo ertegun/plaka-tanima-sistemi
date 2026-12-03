@@ -5,7 +5,7 @@ import {
 import { useEffect, useState } from "react";
 import { api, DIRECTION_LABEL, fmtTime, imageUrl, type EventItem, type FrameRead, type Label } from "../api";
 import { useAuth, useRun } from "../context";
-import { DecisionChip, Plate, ReadText } from "./common";
+import { DecisionChip, Owner, Plate, ReadText } from "./common";
 
 interface Detail { event: EventItem; reads: FrameRead[]; labels: Label[] }
 
@@ -48,6 +48,7 @@ export default function EventDetail({ id, onClose, onChanged }: { id: number | n
                       ["Kapı / yön", `${e.gate_id} · ${DIRECTION_LABEL[e.direction] ?? e.direction}`],
                       ["Okunan", <ReadText value={e.read_text} />],
                       ["Eşleşen", <><Plate value={e.candidate_plate} /> {e.candidate_kind === "guest" && <Chip size="small" label="misafir" />}</>],
+                      ["Sahip / daire", <Owner e={{ ...e, candidate_kind: null }} />],
                       ["Puan", e.score?.toFixed(3)],
                       ["Karar", <><DecisionChip value={e.decision} /> {e.relay_ok === false && <Chip size="small" color="error" label="röle hatası" />}</>],
                       ["Karar veren", e.decided_by],

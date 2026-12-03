@@ -319,7 +319,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M6.4 Manuel açma butonu ✅ 2026-11-25 — 2026-11-30: sebep sorulmaz, tıklayınca açar; tıklama anındaki kamera karesi kaydedilir
 - [x] M6.9 Manuel bariyer açma raporu: fotoğraf, saat, kapı, kullanıcı; kapı/tarih filtresi ✅ 2026-11-30
 - [x] M6.5 Daire ve araç yönetimi ekranları ✅ 2026-11-25
-- [x] M6.6 Olay geçmişi ve filtreleme ✅ 2026-11-25
+- [x] M6.6 Olay geçmişi ve filtreleme ✅ 2026-11-25 — 2026-12-03: olay tablolarında (canlı, geçmiş, etiketleme, manuel açma, olay detayı) ve araç listesinde eşleşen aracın sahibi ve dairesi ayrı sütunda
 - [x] M6.7 Ayarlar: kapılar, kamera URL'leri, röle, eşikler, ROI çizimi ✅ 2026-11-26 — kapı ekle/düzenle/sil, "Kamerayı dene", görüntü üzerinde fareyle ROI çizimi (2026-12-03: çokgen — köşe ekle/taşı/sil); değişiklik servis yeniden başlatılmadan uygulanır, data/runtime.json'a yazılır
 - [x] M6.8 Sistem durumu: kamera/röle sağlığı, CPU/RAM, model sürümü ✅ 2026-11-25
 
@@ -508,3 +508,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-02 | 0.18 | M6.1: giriş ekranı hesap simgeleriyle (yönetici + görevliler), sadece parola; hatırlanan parolayla tek tıkla giriş; oturum çıkışa kadar açık. Görevli yalnızca canlı ekranı görür ve bariyeri açar; misafir ekleme, olay çözme, daire/araç/misafir listeleri ve test uçları admin'e alındı. Parola en az 4 karakter, Ayarlar'da parola değiştirme. |
 | 2026-12-02 | 0.19 | M7.9: "Güncelleme ve Yedek" sayfası — arayüzden güncelleme (git/GitHub Release/zip), servisi yeniden başlatma, önceki sürüme dönme, yedek listeleme/indirme/geri yükleme. Günlük otomatik DB yedeği. M5.1: user_version tabanlı migration (Alembic yerine). Güncelleme açılmazsa veritabanı da güncelleme öncesi yedeğe döner. |
 | 2026-12-03 | 0.20 | M1.2/M6.7: ROI dikdörtgen yerine çokgen (`roi: [[x,y], …]`, oran). Kenar ortasındaki noktayı sürükleyerek köşe eklenir, köşeye çift/sağ tıkla silinir. Eski `[x1,y1,x2,y2]` biçimi otomatik dikdörtgen çokgene çevrilir. Plaka süzme ve hareket ölçümü sadece çokgen içinde. |
+| 2026-12-03 | 0.21 | M6.6: tablolarda plakanın yanında "Sahip / daire" sütunu (canlı, geçmiş, etiketleme, manuel açma raporu, olay detayı; araç listesinde ayrı "Sahip" sütunu ve isimle arama). Bilgi olay listelerine sunucuda eklenir, görevli de görür. |

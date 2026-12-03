@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, fmtTime, imageUrl, type EventItem, type Gate } from "../api";
 import EventDetail from "../components/EventDetail";
-import { Plate } from "../components/common";
+import { Owner, Plate } from "../components/common";
 
 /** Elle açılan bariyerlerin fotoğraflı ve saatli raporu (Canlı'daki buton + şüpheli kuyruğundan onay). */
 export default function ManualOpens() {
@@ -61,7 +61,7 @@ export default function ManualOpens() {
                       <Typography sx={{ fontWeight: 600 }}>{fmtTime(e.ts)}</Typography>
                       <Typography variant="body2" color="text.secondary">{gateName(e.gate_id)} · {e.decided_by.split(":").pop() || "—"}</Typography>
                       <Stack direction="row" spacing={1} sx={{ mt: 0.75, alignItems: "center" }}>
-                        {e.candidate_plate ? <Plate value={e.candidate_plate} size="sm" /> : null}
+                        {e.candidate_plate ? <><Plate value={e.candidate_plate} size="sm" /><Typography variant="body2"><Owner e={e} /></Typography></> : null}
                         {e.relay_ok === false && <Chip size="small" color="error" label="röle hatası" />}
                         {e.note && <Typography variant="caption" color="text.secondary" noWrap>{e.note}</Typography>}
                       </Stack>

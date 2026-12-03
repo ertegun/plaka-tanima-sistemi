@@ -109,6 +109,7 @@ def list_vehicles(q: str = "", unit_id: int | None = None, _: User = Depends(req
         out.append({**v.model_dump(), "valid_tr": is_valid_tr(v.plate),
                     "presence": presence.get(v.id, "unknown"),
                     "unit_label": f"{u.block} {u.number}".strip() if u else "",
+                    "owner_name": u.owner_name if u else "",
                     "last_seen": last.ts if last else None})
     return out
 

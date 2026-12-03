@@ -12,6 +12,7 @@ from sqlmodel import Session, col, func, select
 from ..db.models import Event, FrameRead, Label, User, Vehicle, aware
 from ..db.session import get_session
 from ..matching import normalize
+from ..services.processor import with_owner
 from .deps import actor, current_user, require_admin
 
 router = APIRouter(prefix="/api", tags=["events"])
@@ -39,7 +40,7 @@ def list_events(gate_id: str | None = None, decision: str | None = None, plate: 
         stmt = stmt.where(col(Event.id).not_in(labeled)).where(Event.read_text != "")
     total = s.exec(select(func.count()).select_from(stmt.subquery())).one()
     rows = s.exec(stmt.order_by(col(Event.ts).desc()).offset(offset).limit(min(limit, 500))).all()
-    return {"total": total, "items": rows}
+    return {"total": total, "items": with_owner(s, rows)}
 
 
 @router.get("/events/{eid}")
@@ -49,13 +50,13 @@ def get_event(eid: int, _: User = Depends(current_user), s: Session = Depends(ge
         raise HTTPException(404)
     reads = s.exec(select(FrameRead).where(FrameRead.event_id == eid).order_by(FrameRead.frame_idx)).all()
     labels = s.exec(select(Label).where(Label.event_id == eid)).all()
-    return {"event": ev, "reads": reads, "labels": labels}
+    return {"event": with_owner(s, [ev])[0], "reads": reads, "labels": labels}
 
 
 @router.get("/queue")
 def suspicious_queue(_: User = Depends(current_user), s: Session = Depends(get_session)):
-    return s.exec(select(Event).where(Event.decision == "suspicious", Event.resolved == False)
-                  .order_by(col(Event.ts).desc()).limit(100)).all()
+    return with_owner(s, s.exec(select(Event).where(Event.decision == "suspicious", Event.resolved == False)
+                                .order_by(col(Event.ts).desc()).limit(100)).all())
 
 
 class ResolveIn(BaseModel):

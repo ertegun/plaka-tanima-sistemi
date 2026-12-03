@@ -4,7 +4,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { api, fmtTime, type EventItem } from "../api";
 import { useRun } from "../context";
-import { DecisionChip, Plate, ReadText, Thumb } from "../components/common";
+import { DecisionChip, Owner, Plate, ReadText, Thumb } from "../components/common";
 import EventDetail from "../components/EventDetail";
 
 interface Stats { by_vote: Record<string, number>; labeled: number; events_with_read: number }
@@ -77,6 +77,7 @@ export default function Labeling() {
                 <Typography variant="body2">Okunan: <ReadText value={e.read_text} /></Typography>
                 <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                   <Typography variant="body2">Aday:</Typography><Plate value={e.candidate_plate} size="sm" />
+                  <Typography variant="body2"><Owner e={e} /></Typography>
                   <DecisionChip value={e.decision} />
                   <Typography variant="caption" color="text.secondary">{e.score.toFixed(2)} · {fmtTime(e.ts)}</Typography>
                 </Stack>

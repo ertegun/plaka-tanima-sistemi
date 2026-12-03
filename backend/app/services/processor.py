@@ -11,10 +11,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from ..core.config import GateCfg, Settings
-from ..db.models import AuditLog, Event, FrameRead, GuestPass, Label, Presence, Vehicle, utcnow
+from ..db.models import AuditLog, Event, FrameRead, GuestPass, Label, Presence, Unit, Vehicle, utcnow
 from ..db.session import session_scope
 from ..decision.engine import AUTO_OPEN, LOGGED, SUSPICIOUS, Context, Decision, decide
 from ..matching import Candidate, normalize
@@ -36,8 +36,26 @@ class GateState:
     last_event_id: int | None = None
 
 
+def with_owner(s: Session, events: list[Event]) -> list[dict]:
+    """Olaylara eşleşen aracın/misafirin dairesini ve sahibini ekler (tablolarda isimden tanımak için)."""
+    vids = {e.vehicle_id for e in events if e.vehicle_id}
+    gids = {e.candidate_ref_id for e in events if e.candidate_kind == "guest" and e.candidate_ref_id}
+    v_unit = dict(s.exec(select(Vehicle.id, Vehicle.unit_id).where(col(Vehicle.id).in_(vids))).all()) if vids else {}
+    g_unit = dict(s.exec(select(GuestPass.id, GuestPass.unit_id).where(col(GuestPass.id).in_(gids))).all()) if gids else {}
+    uids = {u for u in [*v_unit.values(), *g_unit.values()] if u}
+    units = {u.id: u for u in s.exec(select(Unit).where(col(Unit.id).in_(uids)))} if uids else {}
+    out = []
+    for e in events:
+        uid = g_unit.get(e.candidate_ref_id) if e.candidate_kind == "guest" else v_unit.get(e.vehicle_id)
+        u = units.get(uid)
+        out.append({**e.model_dump(mode="json"), "unit_label": f"{u.block} {u.number}".strip() if u else "",
+                    "owner_name": u.owner_name if u else ""})
+    return out
+
+
 def event_dict(e: Event) -> dict:
-    return e.model_dump(mode="json")
+    with session_scope() as s:
+        return with_owner(s, [e])[0]
 
 
 class Processor:

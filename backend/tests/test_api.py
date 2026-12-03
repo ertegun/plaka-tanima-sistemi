@@ -36,6 +36,9 @@ def test_full_flow(client):
     assert ev["decision"] == "auto_open"
     assert ev["vehicle_id"] == v["id"]
     assert len(relay.calls) == 1
+    # tablolarda sahip/daire görünür
+    row = c.get("/api/events?limit=1").json()["items"][0]
+    assert (row["owner_name"], row["unit_label"]) == ("Test", "A 12")
 
     # 2) Tanınmayan araç → reddedilir, röle çalışmaz
     ev = _sim(c, "16PQR901")

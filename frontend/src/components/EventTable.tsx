@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@mui/material";
 import { DIRECTION_LABEL, fmtTime, type EventItem } from "../api";
-import { DecisionChip, Plate, ReadText, Thumb } from "./common";
+import { DecisionChip, Owner, Plate, ReadText, Thumb } from "./common";
 
 export default function EventTable({ items, onOpen, dense }: { items: EventItem[]; onOpen: (id: number) => void; dense?: boolean }) {
   return (
@@ -12,6 +12,7 @@ export default function EventTable({ items, onOpen, dense }: { items: EventItem[
           <TableCell>Yön</TableCell>
           <TableCell>Okunan</TableCell>
           <TableCell>Eşleşen</TableCell>
+          <TableCell>Sahip / daire</TableCell>
           <TableCell align="right">Puan</TableCell>
           <TableCell>Karar</TableCell>
           <TableCell>Plaka görüntüsü</TableCell>
@@ -25,13 +26,14 @@ export default function EventTable({ items, onOpen, dense }: { items: EventItem[
             <TableCell>{DIRECTION_LABEL[e.direction] ?? e.direction}</TableCell>
             <TableCell><ReadText value={e.read_text} /></TableCell>
             <TableCell><Plate value={e.candidate_plate} size="sm" /></TableCell>
+            <TableCell><Owner e={e} /></TableCell>
             <TableCell align="right">{e.score ? e.score.toFixed(2) : ""}</TableCell>
             <TableCell><DecisionChip value={e.decision} /></TableCell>
             <TableCell><Thumb path={e.crop_path} height={36} /></TableCell>
           </TableRow>
         ))}
         {items.length === 0 && (
-          <TableRow><TableCell colSpan={8} sx={{ color: "text.secondary", textAlign: "center", py: 4 }}>Kayıt yok</TableCell></TableRow>
+          <TableRow><TableCell colSpan={9} sx={{ color: "text.secondary", textAlign: "center", py: 4 }}>Kayıt yok</TableCell></TableRow>
         )}
       </TableBody>
     </Table>

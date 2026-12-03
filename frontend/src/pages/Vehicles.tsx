@@ -46,9 +46,11 @@ export default function Vehicles() {
     if (r) { setForm(null); load(); }
   };
 
-  const shown = list.filter((v) => !q || v.plate.includes(q.replace(/\s/g, "")) || (v.unit_label ?? "").toUpperCase().includes(q));
+  const qu = q.toUpperCase(), qtr = q.toLocaleUpperCase("tr"); // isimde i/İ için Türkçe büyük harf
+  const shown = list.filter((v) => !q || v.plate.includes(qu.replace(/\s/g, "")) || (v.unit_label ?? "").toUpperCase().includes(qu)
+    || (v.owner_name ?? "").toLocaleUpperCase("tr").includes(qtr));
   const { sorted, head } = useSort(shown, {
-    plate: (v) => v.plate, unit: (v) => v.unit_label, car: (v) => [v.make_model, v.color, v.vtype].filter(Boolean).join(" "),
+    plate: (v) => v.plate, unit: (v) => v.unit_label, owner: (v) => v.owner_name, car: (v) => [v.make_model, v.color, v.vtype].filter(Boolean).join(" "),
     presence: (v) => PRESENCE[v.presence ?? "unknown"].label, seen: (v) => v.last_seen, active: (v) => (v.active ? 0 : 1),
   }, "unit");
   const f = form;
@@ -59,12 +61,12 @@ export default function Vehicles() {
       <CardContent>
         <Stack direction="row" spacing={1.5} sx={{ mb: 2, alignItems: "center" }}>
           <Typography variant="h6" sx={{ flex: 1 }}>Araçlar <Typography component="span" color="text.secondary">({list.length})</Typography></Typography>
-          <TextField size="small" label="Ara (plaka / daire)" value={q} onChange={(e) => setQ(e.target.value.toUpperCase())} />
+          <TextField size="small" label="Ara (plaka / daire / sahip)" value={q} onChange={(e) => setQ(e.target.value)} />
           {isAdmin && <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({ ...EMPTY })}>Araç ekle</Button>}
         </Stack>
         <Table size="small">
           <TableHead>
-            <TableRow>{head("plate", "Plaka")}{head("unit", "Daire")}{head("car", "Araç")}{head("presence", "Durum")}{head("seen", "Son görülme")}{head("active", "Kayıt")}<TableCell align="right" /></TableRow>
+            <TableRow>{head("plate", "Plaka")}{head("unit", "Daire")}{head("owner", "Sahip")}{head("car", "Araç")}{head("presence", "Durum")}{head("seen", "Son görülme")}{head("active", "Kayıt")}<TableCell align="right" /></TableRow>
           </TableHead>
           <TableBody>
             {sorted.map((v) => (
@@ -74,6 +76,7 @@ export default function Vehicles() {
                   {v.valid_tr === false && <Tooltip title="Türk plaka formatına uymuyor"><Chip size="small" color="warning" label="format?" /></Tooltip>}
                 </TableCell>
                 <TableCell>{v.unit_label || "—"}</TableCell>
+                <TableCell>{v.owner_name || "—"}</TableCell>
                 <TableCell>{[v.make_model, v.color, v.vtype].filter(Boolean).join(" · ")}</TableCell>
                 <TableCell><Chip size="small" variant="outlined" color={PRESENCE[v.presence ?? "unknown"].color} label={PRESENCE[v.presence ?? "unknown"].label} /></TableCell>
                 <TableCell>{fmtTime(v.last_seen)}</TableCell>

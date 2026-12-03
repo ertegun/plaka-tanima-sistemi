@@ -16,6 +16,8 @@ export interface EventItem {
   candidate_ref_id: number | null;
   candidate_plate: string | null;
   vehicle_id: number | null;
+  unit_label?: string;
+  owner_name?: string;
   decided_by: string;
   reasons: Record<string, any>;
   snapshot_path: string | null;
@@ -33,7 +35,7 @@ export interface Unit { id: number; block: string; number: string; owner_name: s
 export interface Vehicle {
   id: number; plate: string; unit_id: number | null; make_model: string; color: string; vtype: string;
   active: boolean; t_high_override: number | null; cover_event_id: number | null; note: string;
-  valid_tr?: boolean; presence?: "inside" | "outside" | "unknown"; unit_label?: string; last_seen?: string | null;
+  valid_tr?: boolean; presence?: "inside" | "outside" | "unknown"; unit_label?: string; owner_name?: string; last_seen?: string | null;
 }
 
 export interface Guest {
