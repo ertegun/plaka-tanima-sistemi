@@ -102,7 +102,7 @@ Kurulum bu dosyayı `config.example.yaml`'dan üretir. Rastgele bir `secret_key`
 |---|---|
 | `gates[].camera.sub_url` | Kameranın düşük çözünürlüklü akışı (hareket algılama) |
 | `gates[].camera.main_url` | Ana akış (plaka okuma) |
-| `gates[].camera.roi` | Hareketin aranacağı bölge (oran: x1, y1, x2, y2) |
+| `gates[].camera.roi` | Hareketin ve plakanın aranacağı bölge (oran): dikdörtgen `[x1, y1, x2, y2]` veya çokgen `[[x, y], …]`. Ayarlar ekranından çizmek daha kolay. |
 | `gates[].relay.url` | ESP röle adresi, ör. `http://192.168.1.50`. Test için `mock`. |
 | `gates[].relay.token` | Firmware'deki `RELAY_TOKEN` ile aynı olmalı |
 | `decision.*` | Karar eşikleri. Arayüzden de değiştirilebilir. |

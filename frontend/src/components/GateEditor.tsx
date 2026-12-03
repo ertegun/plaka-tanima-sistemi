@@ -7,11 +7,11 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { useEffect, useState } from "react";
 import { api, type CameraTest, type GateCfg } from "../api";
 import { useRun } from "../context";
-import RoiEditor from "./RoiEditor";
+import RoiEditor, { rectRoi } from "./RoiEditor";
 
 export const emptyGate = (): GateCfg => ({
   id: "", name: "", direction: "entry", open_on_exit: false, enabled: true,
-  camera: { sub_url: "", main_url: "", roi: [0.15, 0.35, 0.85, 0.95], motion_threshold: 0.012, burst_frames: 12, burst_interval_s: 0.1, min_reads: 3 },
+  camera: { sub_url: "", main_url: "", roi: rectRoi(0.15, 0.35, 0.85, 0.95), motion_threshold: 0.012, burst_frames: 12, burst_interval_s: 0.1, min_reads: 3 },
   relay: { url: "mock", token: "", pulse_ms: 700, timeout_s: 2 },
 });
 
@@ -183,8 +183,8 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
             <Typography variant="subtitle2" gutterBottom>Hareket bölgesi (ROI)</Typography>
             <RoiEditor image={image} value={g.camera.roi} onChange={(roi) => cam({ roi })} />
             <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-              <Button size="small" onClick={() => cam({ roi: [0, 0, 1, 1] })}>Tüm kare</Button>
-              <Button size="small" onClick={() => cam({ roi: [0.15, 0.35, 0.85, 0.95] })}>Varsayılan</Button>
+              <Button size="small" onClick={() => cam({ roi: rectRoi(0, 0, 1, 1) })}>Tüm kare</Button>
+              <Button size="small" onClick={() => cam({ roi: rectRoi(0.15, 0.35, 0.85, 0.95) })}>Varsayılan</Button>
             </Stack>
             <Alert severity="info" sx={{ mt: 2 }}>
               Kaydedince değişiklik hemen uygulanır: bu kapının kamera bağlantısı ve röle istemcisi servisi yeniden başlatmadan yeniden kurulur.

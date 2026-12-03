@@ -5,17 +5,26 @@ import os
 from pathlib import Path
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class CameraCfg(BaseModel):
     sub_url: str = ""
     main_url: str = ""
-    roi: tuple[float, float, float, float] = (0.0, 0.0, 1.0, 1.0)
+    # Çokgen köşeleri (oran, 0–1). Eski [x1, y1, x2, y2] dikdörtgen biçimi de kabul edilir.
+    roi: list[tuple[float, float]] = Field(default_factory=lambda: [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)])
     motion_threshold: float = 0.012
     burst_frames: int = 15
     burst_interval_s: float = 0.12
     min_reads: int = 3
+
+    @field_validator("roi", mode="before")
+    @classmethod
+    def _rect_to_polygon(cls, v):
+        if isinstance(v, (list, tuple)) and len(v) == 4 and all(isinstance(n, (int, float)) for n in v):
+            x1, y1, x2, y2 = v
+            return [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+        return v
 
 
 class RelayCfg(BaseModel):

@@ -37,7 +37,7 @@ gates:
       # Test için video dosyası yolu (C:/kayit/giris.mp4) veya USB kamera için "0" yazılabilir.
       sub_url: rtsp://kullanici:parola@192.168.1.64:554/Streaming/Channels/102
       main_url: rtsp://kullanici:parola@192.168.1.64:554/Streaming/Channels/101
-      roi: [0.15, 0.35, 0.85, 0.95]   # x1,y1,x2,y2 (oran) — hareketin aranacağı bölge
+      roi: [0.15, 0.35, 0.85, 0.95]   # x1,y1,x2,y2 (oran) dikdörtgen veya çokgen: [[x,y], [x,y], …] — arayüzden çizilir
       motion_threshold: 0.012          # ROI'de değişen piksel oranı
       burst_frames: 12                 # tetiklenince okunacak kare sayısı
       burst_interval_s: 0.10

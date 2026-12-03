@@ -54,10 +54,13 @@ def validate_gate(cfg: GateCfg) -> None:
         raise ValueError("Kapı adı boş olamaz")
     if cfg.direction not in ("entry", "exit", "both"):
         raise ValueError("Yön entry / exit / both olmalı")
-    x1, y1, x2, y2 = cfg.camera.roi
-    if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
-        raise ValueError("ROI 0–1 aralığında ve x1<x2, y1<y2 olmalı")
-    if (x2 - x1) * (y2 - y1) < 0.01:
+    pts = cfg.camera.roi
+    if not 3 <= len(pts) <= 32:
+        raise ValueError("ROI 3–32 köşeli bir çokgen olmalı")
+    if not all(0 <= x <= 1 and 0 <= y <= 1 for x, y in pts):
+        raise ValueError("ROI köşeleri 0–1 aralığında olmalı")
+    area = abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]))) / 2
+    if area < 0.01:
         raise ValueError("ROI çok küçük")
     if not (100 <= cfg.relay.pulse_ms <= 3000):
         raise ValueError("Röle darbe süresi 100–3000 ms olmalı")

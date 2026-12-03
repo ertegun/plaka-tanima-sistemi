@@ -66,8 +66,7 @@ def snapshot(gate_id: str, request: Request, roi: bool = True, _: User = Depends
     if roi:   # ROI çerçevesini çiz (ayarlar ekranı kendi çerçevesini çizer: ?roi=false)
         from ..vision.motion import roi_px
         frame = frame.copy()
-        x1, y1, x2, y2 = roi_px(frame.shape, tuple(w.cfg.camera.roi))
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 200, 255), 2)
+        cv2.polylines(frame, [roi_px(frame.shape, w.cfg.camera.roi)], True, (0, 200, 255), 2)
     ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
     if not ok:
         raise HTTPException(500, "Görüntü kodlanamadı")

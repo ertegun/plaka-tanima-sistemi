@@ -29,7 +29,7 @@ class GateWorker:
         # Tek URL varsa aynı kamera iki kez açılmasın (webcam kilitlenir, RTSP bağlantı limiti dolar)
         self.main = self.sub if cam.main_url in ("", self.sub.url) \
             else StreamReader(cam.main_url, f"{cfg.id}-main")
-        self.motion = MotionDetector(tuple(cam.roi), cam.motion_threshold)
+        self.motion = MotionDetector(cam.roi,cam.motion_threshold)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.last_burst_ts = 0.0

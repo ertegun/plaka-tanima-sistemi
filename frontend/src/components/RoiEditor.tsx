@@ -1,26 +1,29 @@
 import { Box, Typography } from "@mui/material";
 import { useRef, useState, type PointerEvent } from "react";
 
-export type Roi = [number, number, number, number];
+/** Çokgen köşeleri (oran, 0–1) */
+export type Roi = [number, number][];
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
+export const rectRoi = (x1: number, y1: number, x2: number, y2: number): Roi => [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
 
 type Drag =
   | { kind: "draw"; x0: number; y0: number }
   | { kind: "move"; x0: number; y0: number; start: Roi }
-  | { kind: "corner"; corner: 0 | 1 | 2 | 3; start: Roi };
+  | { kind: "vertex"; i: number };
 
 /**
- * Kamera görüntüsü üzerinde hareket bölgesi (ROI) çizimi.
- * Boş alanda sürükle → yeni dikdörtgen · içinden sürükle → taşı · köşeden sürükle → boyutlandır.
+ * Kamera görüntüsü üzerinde hareket bölgesi (ROI) çizimi — çokgen.
+ * Boş alanda sürükle → yeni dikdörtgen · içinden sürükle → taşı · köşeyi sürükle → taşı ·
+ * kenar ortasındaki küçük noktayı sürükle → yeni köşe · köşeye çift tıkla / sağ tıkla → sil.
  */
 export default function RoiEditor({ image, value, onChange }: { image?: string | null; value: Roi; onChange: (r: Roi) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [x1, y1, x2, y2] = value;
   const latest = useRef(value);
   latest.current = value;
+  const lastTap = useRef({ i: -1, t: 0 });
 
   const pos = (e: PointerEvent) => {
     const b = box.current!.getBoundingClientRect();
@@ -34,22 +37,45 @@ export default function RoiEditor({ image, value, onChange }: { image?: string |
     setDrag(d(pos(e)));
   };
 
+  const removeVertex = (i: number) => {
+    if (value.length > 3) onChange(value.filter((_, j) => j !== i));
+  };
+
+  const vertexDown = (e: PointerEvent, i: number) => {
+    const now = Date.now();
+    const dbl = lastTap.current.i === i && now - lastTap.current.t < 400;
+    lastTap.current = { i, t: now };
+    if (e.button === 2 || dbl) {
+      e.preventDefault();
+      e.stopPropagation();
+      removeVertex(i);
+      return;
+    }
+    down(e, () => ({ kind: "vertex", i }));
+  };
+
+  const edgeDown = (e: PointerEvent, i: number) => {
+    const [a, b] = [value[i], value[(i + 1) % value.length]];
+    const p = [...value];
+    p.splice(i + 1, 0, [r3((a[0] + b[0]) / 2), r3((a[1] + b[1]) / 2)]);
+    onChange(p);
+    down(e, () => ({ kind: "vertex", i: i + 1 }));
+  };
+
   const move = (e: PointerEvent) => {
     if (!drag) return;
     const { x, y } = pos(e);
     if (drag.kind === "draw") {
-      onChange([r3(Math.min(drag.x0, x)), r3(Math.min(drag.y0, y)), r3(Math.max(drag.x0, x)), r3(Math.max(drag.y0, y))]);
+      onChange(rectRoi(r3(Math.min(drag.x0, x)), r3(Math.min(drag.y0, y)), r3(Math.max(drag.x0, x)), r3(Math.max(drag.y0, y))));
     } else if (drag.kind === "move") {
-      const [a, b, c, d] = drag.start;
-      const dx = Math.min(Math.max(x - drag.x0, -a), 1 - c);
-      const dy = Math.min(Math.max(y - drag.y0, -b), 1 - d);
-      onChange([r3(a + dx), r3(b + dy), r3(c + dx), r3(d + dy)]);
+      const xs = drag.start.map((p) => p[0]), ys = drag.start.map((p) => p[1]);
+      const dx = Math.min(Math.max(x - drag.x0, -Math.min(...xs)), 1 - Math.max(...xs));
+      const dy = Math.min(Math.max(y - drag.y0, -Math.min(...ys)), 1 - Math.max(...ys));
+      onChange(drag.start.map(([px, py]) => [r3(px + dx), r3(py + dy)]));
     } else {
-      const [a, b, c, d] = drag.start;
-      // köşeler: 0 sol-üst, 1 sağ-üst, 2 sağ-alt, 3 sol-alt; karşı köşe sabit kalır
-      const fx = drag.corner === 0 || drag.corner === 3 ? c : a;
-      const fy = drag.corner === 0 || drag.corner === 1 ? d : b;
-      onChange([r3(Math.min(fx, x)), r3(Math.min(fy, y)), r3(Math.max(fx, x)), r3(Math.max(fy, y))]);
+      const p = [...latest.current];
+      p[drag.i] = [r3(x), r3(y)];
+      onChange(p);
     }
   };
 
@@ -57,16 +83,17 @@ export default function RoiEditor({ image, value, onChange }: { image?: string |
     const wasDraw = drag?.kind === "draw";
     setDrag(null);
     // Yanlışlıkla tıklamayla oluşan çok küçük kutuyu engelle: tüm kareye dön
-    const [a, b, c, d] = latest.current;
-    if (wasDraw && (c - a < 0.05 || d - b < 0.05)) onChange([0, 0, 1, 1]);
+    const xs = latest.current.map((p) => p[0]), ys = latest.current.map((p) => p[1]);
+    if (wasDraw && (Math.max(...xs) - Math.min(...xs) < 0.05 || Math.max(...ys) - Math.min(...ys) < 0.05)) onChange(rectRoi(0, 0, 1, 1));
   };
 
-  const corners: [number, number][] = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
-  const cursors = ["nwse-resize", "nesw-resize", "nwse-resize", "nesw-resize"];
+  const pts = value.map(([x, y]) => `${x},${y}`).join(" ");
+  const dot = { position: "absolute", borderRadius: "50%", transform: "translate(-50%, -50%)" } as const;
 
   return (
     <Box>
       <Box ref={box} onPointerDown={(e) => down(e, (p) => ({ kind: "draw", x0: p.x, y0: p.y }))} onPointerMove={move} onPointerUp={up}
+        onContextMenu={(e) => e.preventDefault()}
         sx={{
           position: "relative", width: "100%", aspectRatio: "16 / 9", bgcolor: "grey.900", borderRadius: 1, overflow: "hidden",
           cursor: "crosshair", touchAction: "none", userSelect: "none",
@@ -77,21 +104,31 @@ export default function RoiEditor({ image, value, onChange }: { image?: string |
             Kamera görüntüsü yok. Bölgeyi yine de çizebilirsiniz; doğru yerleştirmek için önce "Kamerayı dene" ile görüntü alın.
           </Typography>
         )}
-        {/* ROI dışını karart */}
-        <Box sx={{ position: "absolute", inset: 0, pointerEvents: "none", bgcolor: "rgba(0,0,0,.45)",
-          clipPath: `polygon(0 0,100% 0,100% 100%,0 100%,0 0,${x1 * 100}% ${y1 * 100}%,${x1 * 100}% ${y2 * 100}%,${x2 * 100}% ${y2 * 100}%,${x2 * 100}% ${y1 * 100}%,${x1 * 100}% ${y1 * 100}%)` }} />
-        <Box onPointerDown={(e) => down(e, (p) => ({ kind: "move", x0: p.x, y0: p.y, start: value }))}
-          sx={{ position: "absolute", left: `${x1 * 100}%`, top: `${y1 * 100}%`, width: `${(x2 - x1) * 100}%`, height: `${(y2 - y1) * 100}%`,
-            border: "2px solid #ffb300", cursor: "move", boxSizing: "border-box" }} />
-        {corners.map(([cx, cy], i) => (
-          <Box key={i} onPointerDown={(e) => down(e, () => ({ kind: "corner", corner: i as 0 | 1 | 2 | 3, start: value }))}
-            sx={{ position: "absolute", left: `${cx * 100}%`, top: `${cy * 100}%`, width: 14, height: 14, ml: "-7px", mt: "-7px",
-              bgcolor: "#ffb300", border: "2px solid #fff", borderRadius: "50%", cursor: cursors[i] }} />
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
+          {/* ROI dışını karart */}
+          <path d={`M0 0H1V1H0Z M${value.map(([x, y]) => `${x} ${y}`).join(" L")}Z`} fill="rgba(0,0,0,.45)" fillRule="evenodd" />
+          <polygon points={pts} fill="transparent" stroke="#ffb300" strokeWidth={2} vectorEffect="non-scaling-stroke"
+            style={{ pointerEvents: "all", cursor: "move" }}
+            onPointerDown={(e) => down(e, (p) => ({ kind: "move", x0: p.x, y0: p.y, start: value }))} />
+        </svg>
+        {value.map(([ax, ay], i) => {
+          const [bx, by] = value[(i + 1) % value.length];
+          return (
+            <Box key={`m${i}`} title="Sürükleyerek köşe ekle" onPointerDown={(e) => edgeDown(e, i)}
+              sx={{ ...dot, left: `${((ax + bx) / 2) * 100}%`, top: `${((ay + by) / 2) * 100}%`, width: 10, height: 10,
+                bgcolor: "rgba(255,179,0,.5)", border: "1px solid #fff", cursor: "copy" }} />
+          );
+        })}
+        {value.map(([x, y], i) => (
+          <Box key={`v${i}`} title="Sürükle: taşı · Çift tık / sağ tık: sil" onPointerDown={(e) => vertexDown(e, i)}
+            sx={{ ...dot, left: `${x * 100}%`, top: `${y * 100}%`, width: 14, height: 14,
+              bgcolor: "#ffb300", border: "2px solid #fff", cursor: "grab" }} />
         ))}
       </Box>
       <Typography variant="caption" color="text.secondary">
-        Bölge: x {x1.toFixed(2)}–{x2.toFixed(2)}, y {y1.toFixed(2)}–{y2.toFixed(2)} · Boş alanda sürükleyerek yeni bölge çizin, köşelerden boyutlandırın.
-        Bölge, aracın durduğu yeri ve plakayı kapsamalı; yaya yolu ve ağaç gibi sürekli hareket eden alanları dışarıda bırakın.
+        {value.length} köşeli bölge · Boş alanda sürükleyerek yeni dikdörtgen çizin; köşeleri sürükleyin; kenar ortasındaki küçük noktayı
+        sürükleyerek köşe ekleyin; köşeye çift tıklayarak (veya sağ tıklayarak) silin.
+        Bölge, aracın durduğu yeri ve plakayı kapsamalı; yaya yolu, ağaç, ataç yeri gibi sürekli hareket eden veya araç bekleyen alanları dışarıda bırakın.
       </Typography>
     </Box>
   );

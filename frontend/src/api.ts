@@ -51,7 +51,7 @@ export interface Gate {
 export interface GateCfg {
   id: string; name: string; direction: "entry" | "exit" | "both"; open_on_exit: boolean; enabled: boolean;
   camera: {
-    sub_url: string; main_url: string; roi: [number, number, number, number]; motion_threshold: number;
+    sub_url: string; main_url: string; roi: [number, number][]; motion_threshold: number;
     burst_frames: number; burst_interval_s: number; min_reads: number;
   };
   relay: { url: string; token: string; pulse_ms: number; timeout_s: number };

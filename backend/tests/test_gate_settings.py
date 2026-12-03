@@ -43,10 +43,15 @@ def test_update_keeps_cooldown_and_validates(client):
     assert r.status_code == 200, r.text
     assert proc.gates["giris"].cfg.name == "Ana Kapı"
     assert proc.gates["giris"].last_open_ts == 123.0
-    assert c.app_ref.state.settings.gate("giris").camera.roi == (0.2, 0.3, 0.8, 0.9)
+    # Eski dikdörtgen biçimi çokgene çevrilir
+    assert c.app_ref.state.settings.gate("giris").camera.roi == [(0.2, 0.3), (0.8, 0.3), (0.8, 0.9), (0.2, 0.9)]
+    poly = [[0.3, 0.2], [0.9, 0.4], [0.7, 1.0], [0.1, 0.8], [0.1, 0.5]]
+    assert c.put("/api/settings/gates/giris", json=dict(g, camera=dict(g["camera"], roi=poly))).status_code == 200
+    assert c.get("/api/settings/gates").json()[0]["camera"]["roi"] == poly
 
-    bad = dict(g, camera=dict(g["camera"], roi=[0.8, 0.3, 0.2, 0.9]))
-    assert c.put("/api/settings/gates/giris", json=bad).status_code == 400
+    for roi in ([[0.1, 0.1], [0.9, 0.9]], [[0.1, 0.1], [0.12, 0.1], [0.12, 0.12]], [[0, 0], [1.2, 0], [1, 1]]):
+        bad = dict(g, camera=dict(g["camera"], roi=roi))
+        assert c.put("/api/settings/gates/giris", json=bad).status_code == 400
     bad = dict(g, relay=dict(g["relay"], url="192.168.1.50"))
     assert c.put("/api/settings/gates/giris", json=bad).status_code == 400
     assert c.put("/api/settings/gates/giris", json=dict(g, id="baska")).status_code == 400
