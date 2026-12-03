@@ -107,7 +107,7 @@ export default function RoiEditor({ image, value, onChange }: { image?: string |
         <svg viewBox="0 0 1 1" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
           {/* ROI dışını karart */}
           <path d={`M0 0H1V1H0Z M${value.map(([x, y]) => `${x} ${y}`).join(" L")}Z`} fill="rgba(0,0,0,.45)" fillRule="evenodd" />
-          <polygon points={pts} fill="transparent" stroke="#ffb300" strokeWidth={2} vectorEffect="non-scaling-stroke"
+          <polygon points={pts} fill="rgba(34,197,94,.2)" stroke="#22c55e" strokeWidth={2} vectorEffect="non-scaling-stroke"
             style={{ pointerEvents: "all", cursor: "move" }}
             onPointerDown={(e) => down(e, (p) => ({ kind: "move", x0: p.x, y0: p.y, start: value }))} />
         </svg>
@@ -116,13 +116,13 @@ export default function RoiEditor({ image, value, onChange }: { image?: string |
           return (
             <Box key={`m${i}`} title="Sürükleyerek köşe ekle" onPointerDown={(e) => edgeDown(e, i)}
               sx={{ ...dot, left: `${((ax + bx) / 2) * 100}%`, top: `${((ay + by) / 2) * 100}%`, width: 10, height: 10,
-                bgcolor: "rgba(255,179,0,.5)", border: "1px solid #fff", cursor: "copy" }} />
+                bgcolor: "rgba(34,197,94,.6)", border: "1px solid #fff", cursor: "copy" }} />
           );
         })}
         {value.map(([x, y], i) => (
           <Box key={`v${i}`} title="Sürükle: taşı · Çift tık / sağ tık: sil" onPointerDown={(e) => vertexDown(e, i)}
             sx={{ ...dot, left: `${x * 100}%`, top: `${y * 100}%`, width: 14, height: 14,
-              bgcolor: "#ffb300", border: "2px solid #fff", cursor: "grab" }} />
+              bgcolor: "#22c55e", border: "2px solid #fff", cursor: "grab" }} />
         ))}
       </Box>
       <Typography variant="caption" color="text.secondary">
