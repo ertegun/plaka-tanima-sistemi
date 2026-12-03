@@ -56,7 +56,7 @@ export default function History() {
           onPageChange={(_, p) => { const n = new URLSearchParams(sp); n.set("page", String(p)); setSp(n); }}
           onRowsPerPageChange={(e) => { const n = new URLSearchParams(sp); n.set("rows", e.target.value); n.delete("page"); setSp(n); }} />
       </CardContent>
-      <EventDetail id={detail} onClose={() => setDetail(null)} />
+      <EventDetail id={detail} onClose={() => setDetail(null)} ids={data.items.map((e) => e.id)} onNav={setDetail} />
     </Card>
   );
 }

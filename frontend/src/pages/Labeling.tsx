@@ -95,7 +95,7 @@ export default function Labeling() {
           {items.length === 0 && <Typography color="text.secondary" sx={{ textAlign: "center", py: 4 }}>Etiketlenecek geçiş yok 🎉</Typography>}
         </Stack>
       </CardContent>
-      <EventDetail id={detail} onClose={() => setDetail(null)} onChanged={load} />
+      <EventDetail id={detail} onClose={() => setDetail(null)} ids={items.map((e) => e.id)} onNav={setDetail} onChanged={load} />
     </Card>
   );
 }

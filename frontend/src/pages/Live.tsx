@@ -93,7 +93,7 @@ export default function Live() {
         </Box>
       </Card>
 
-      <EventDetail id={detail} onClose={() => setDetail(null)} />
+      <EventDetail id={detail} onClose={() => setDetail(null)} ids={feed.map((e) => e.id)} onNav={setDetail} />
     </Stack>
   );
 }

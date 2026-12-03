@@ -11,7 +11,10 @@ interface Detail { event: EventItem; reads: FrameRead[]; labels: Label[] }
 
 const VOTE_LABEL: Record<string, string> = { yes: "Evet", no: "Hayır", fix: "Düzeltme" };
 
-export default function EventDetail({ id, onClose, onChanged }: { id: number | null; onClose: () => void; onChanged?: () => void }) {
+export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
+  id: number | null; onClose: () => void; onChanged?: () => void;
+  ids?: number[]; onNav?: (id: number) => void; // listedeki sıra: önceki/sonraki gezinme
+}) {
   const [d, setD] = useState<Detail | null>(null);
   const [fix, setFix] = useState("");
   const { isAdmin } = useAuth();
@@ -19,6 +22,20 @@ export default function EventDetail({ id, onClose, onChanged }: { id: number | n
 
   const load = () => { if (id) api<Detail>(`/api/events/${id}`).then(setD).catch(() => setD(null)); };
   useEffect(() => { setD(null); setFix(""); load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const idx = id !== null && ids ? ids.indexOf(id) : -1;
+  const prev = idx > 0 ? ids![idx - 1] : null;
+  const next = idx >= 0 && idx < ids!.length - 1 ? ids![idx + 1] : null;
+  useEffect(() => {
+    if (id === null || !onNav) return;
+    const h = (ev: KeyboardEvent) => {
+      if ((ev.target as HTMLElement).tagName === "INPUT") return;
+      const to = ev.key === "ArrowLeft" ? prev : ev.key === "ArrowRight" ? next : null;
+      if (to !== null) { ev.preventDefault(); onNav(to); }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [id, prev, next, onNav]);
 
   const label = async (vote: "yes" | "no" | "fix") => {
     const r = await run(() => api(`/api/events/${id}/label`, { json: { vote, true_plate: vote === "fix" ? fix : null } }), "Etiket kaydedildi");
@@ -108,7 +125,15 @@ export default function EventDetail({ id, onClose, onChanged }: { id: number | n
           </Stack>
         )}
       </DialogContent>
-      <DialogActions><Button onClick={onClose}>Kapat</Button></DialogActions>
+      <DialogActions>
+        {onNav && <>
+          <Button disabled={prev === null} onClick={() => onNav(prev!)}>← Önceki</Button>
+          <Typography variant="caption" color="text.secondary">{idx >= 0 ? `${idx + 1} / ${ids!.length}` : ""}</Typography>
+          <Button disabled={next === null} onClick={() => onNav(next!)}>Sonraki →</Button>
+          <Box sx={{ flex: 1 }} />
+        </>}
+        <Button onClick={onClose}>Kapat</Button>
+      </DialogActions>
     </Dialog>
   );
 }
