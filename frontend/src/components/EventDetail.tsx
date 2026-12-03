@@ -1,7 +1,8 @@
 import {
-  Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Grid, Stack, Table, TableBody,
+  Alert, Box, Button, Chip, Dialog, DialogContent, DialogTitle, Grid, IconButton, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import { useEffect, useState } from "react";
 import { api, DIRECTION_LABEL, fmtTime, imageUrl, type EventItem, type FrameRead, type Label } from "../api";
 import { useAuth, useRun } from "../context";
@@ -45,8 +46,19 @@ export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
   const e = d?.event;
   const r = e?.reasons ?? {};
   return (
-    <Dialog open={id !== null} onClose={onClose} maxWidth="lg" fullWidth>
-      <DialogTitle>Olay #{id}</DialogTitle>
+    <Dialog open={id !== null} onClose={onClose} maxWidth="lg" fullWidth
+      sx={{ "& .MuiDialog-container": { alignItems: "flex-start" } }}>{/* üste yaslı: geçişte içerik boyu değişince başlık kaymasın */}
+      <DialogTitle sx={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 1 }}>
+        <span>Olay #{id}</span>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+          {onNav && <>
+            <Button size="small" disabled={prev === null} onClick={() => onNav(prev!)}>← Önceki</Button>
+            <Typography variant="caption" color="text.secondary">{idx >= 0 ? `${idx + 1} / ${ids!.length}` : ""}</Typography>
+            <Button size="small" disabled={next === null} onClick={() => onNav(next!)}>Sonraki →</Button>
+          </>}
+        </Stack>
+        <IconButton aria-label="Kapat" onClick={onClose} sx={{ justifySelf: "end" }}><CloseIcon /></IconButton>
+      </DialogTitle>
       <DialogContent dividers>
         {!e ? <Typography color="text.secondary">Yükleniyor…</Typography> : (
           <Stack spacing={2}>
@@ -125,15 +137,6 @@ export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
           </Stack>
         )}
       </DialogContent>
-      <DialogActions>
-        {onNav && <>
-          <Button disabled={prev === null} onClick={() => onNav(prev!)}>← Önceki</Button>
-          <Typography variant="caption" color="text.secondary">{idx >= 0 ? `${idx + 1} / ${ids!.length}` : ""}</Typography>
-          <Button disabled={next === null} onClick={() => onNav(next!)}>Sonraki →</Button>
-          <Box sx={{ flex: 1 }} />
-        </>}
-        <Button onClick={onClose}>Kapat</Button>
-      </DialogActions>
     </Dialog>
   );
 }
