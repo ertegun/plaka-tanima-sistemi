@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 
+from ..matching.matcher import similarity
 from ..matching.plate import normalize
 from .types import PlateRead, VoteResult
 
@@ -58,11 +59,15 @@ def vote(reads: list[PlateRead]) -> VoteResult | None:
 
     text = "".join(chars)
 
-    # 3) Tutarlılık: karakter bazında oylanan metinle uyum oranı (tüm okumalar dahil)
+    # 3) Tutarlılık: karakter bazında oylanan metinle uyum oranı (tüm okumalar dahil).
+    # Farklı uzunluktaki okumalar (kenarı kesik, fazladan karakter) sıfır değil,
+    # hizalama benzerliği kadar katkı verir: "34KH9247" ile "34KH924" büyük ölçüde uyumlu.
     agree = 0.0
     for r in reads:
         if len(r.text) == best_len:
             agree += sum(1 for a, b in zip(r.text, text) if a == b) / best_len
+        else:
+            agree += similarity(r.text, text)[0]
     consistency = agree / len(reads)
 
     alts = Counter(r.text for r in reads).most_common(4)

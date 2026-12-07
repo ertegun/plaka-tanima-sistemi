@@ -19,10 +19,10 @@ def _add(group: str, cost: float) -> None:
 
 # Çok sık karışanlar
 for g in ("0OD", "0Q", "OQ", "8B", "1I", "1L", "IL", "5S", "2Z", "6G", "UV", "MN", "KX", "4A",
-          "7T", "3B", "CG", "EF", "HN", "PR", "WM", "YV"):
+          "7T", "17", "3B", "CG", "EF", "HN", "PR", "WM", "YV"):
     _add(g, 0.35)
 # Daha az sık
-for g in ("6B", "9G", "3E", "8S", "1T", "1J", "DB", "PF", "RK", "UO", "8O", "9D"):
+for g in ("6B", "9G", "3E", "8S", "1T", "1J", "DB", "PF", "RK", "UO", "8O", "9D", "27"):
     _add(g, 0.6)
 
 UNKNOWN_COST = 0.5  # '?' ile herhangi bir karakter

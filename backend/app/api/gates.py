@@ -1,7 +1,11 @@
 """Kapılar: durum, manuel açma, canlı kare (M6.2, M6.4, M4.5)."""
 from __future__ import annotations
 
+import asyncio
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ..db.models import User
@@ -52,14 +56,10 @@ def relay_check(gate_id: str, request: Request, _: User = Depends(current_user))
     return {"online": gs.relay.online, "status": gs.relay.status()}
 
 
-@router.get("/{gate_id}/snapshot.jpg")
-def snapshot(gate_id: str, request: Request, roi: bool = True, _: User = Depends(current_user)):
+def _jpeg(w, frame, roi: bool) -> bytes | None:
+    """Kareyi 960 px genişliğe indirir, istenirse ROI çokgenini çizer, JPEG'e çevirir."""
     import cv2
 
-    w = request.app.state.workers.get(gate_id)
-    frame = w.snapshot() if w else None
-    if frame is None:
-        raise HTTPException(503, "Kamera görüntüsü yok")
     h, wd = frame.shape[:2]
     if wd > 960:
         frame = cv2.resize(frame, (960, int(h * 960 / wd)))
@@ -72,6 +72,46 @@ def snapshot(gate_id: str, request: Request, roi: bool = True, _: User = Depends
         frame = cv2.addWeighted(fill, 0.2, frame, 0.8, 0)
         cv2.polylines(frame, [pts], True, (94, 197, 34), 2)
     ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
-    if not ok:
+    return buf.tobytes() if ok else None
+
+
+@router.get("/{gate_id}/snapshot.jpg")
+def snapshot(gate_id: str, request: Request, roi: bool = True, _: User = Depends(current_user)):
+    w = request.app.state.workers.get(gate_id)
+    frame = w.snapshot() if w else None
+    if frame is None:
+        raise HTTPException(503, "Kamera görüntüsü yok")
+    data = _jpeg(w, frame, roi)
+    if data is None:
         raise HTTPException(500, "Görüntü kodlanamadı")
-    return Response(buf.tobytes(), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+LIVE_FPS = 12
+LIVE_IDLE_S = 5.0     # bu kadar yeni kare gelmezse akış kapanır, tarayıcı yeniden bağlanır
+
+
+@router.get("/{gate_id}/live.mjpg")
+async def live(gate_id: str, request: Request, roi: bool = True, _: User = Depends(current_user)):
+    """Canlı görüntü (MJPEG): tarayıcı <img> ile kesintisiz oynatır. Kamera akışından ayrı
+    bağlantı açmaz; görüntü hattının zaten okuduğu son kareyi gönderir."""
+    if gate_id not in request.app.state.workers:
+        raise HTTPException(503, "Kamera görüntüsü yok")
+
+    async def frames():
+        last_seq, last_new = -1, time.monotonic()
+        while not await request.is_disconnected():
+            w = request.app.state.workers.get(gate_id)   # kapı ayarı değişince hat yeniden kurulur
+            frame, _, seq = w.main.latest() if w else (None, 0.0, -1)
+            if frame is not None and seq != last_seq:
+                last_seq, last_new = seq, time.monotonic()
+                data = await asyncio.to_thread(_jpeg, w, frame, roi)
+                if data:
+                    yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                           + str(len(data)).encode() + b"\r\n\r\n" + data + b"\r\n")
+            elif time.monotonic() - last_new > LIVE_IDLE_S:
+                return
+            await asyncio.sleep(1 / LIVE_FPS)
+
+    return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame",
+                             headers={"Cache-Control": "no-store"})

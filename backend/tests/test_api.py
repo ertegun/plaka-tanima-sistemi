@@ -150,3 +150,32 @@ def test_kvkk_site_settings(client, tmp_path):
     assert client.get("/api/settings/kvkk").json()["site"]["name"] == "BGK Park Evleri"
     import json
     assert json.loads((tmp_path / "runtime.json").read_text("utf-8"))["site"]["name"] == "BGK Park Evleri"
+
+
+def test_live_mjpeg_streams_frames(client, monkeypatch):
+    import numpy as np
+
+    import app.api.gates as gates_api
+
+    monkeypatch.setattr(gates_api, "LIVE_IDLE_S", 0.3)   # yeni kare gelmeyince akış kapansın
+
+    class Main:
+        seq = 0
+
+        def latest(self):
+            if self.seq < 3:
+                self.seq += 1
+            return np.zeros((576, 704, 3), np.uint8), 0.0, self.seq
+
+    w = type("W", (), {})()
+    w.main = Main()
+    w.cfg = client.app_ref.state.settings.gates[0]
+    client.app_ref.state.workers["giris"] = w
+    try:
+        r = client.get("/api/gates/giris/live.mjpg")
+        assert r.status_code == 200
+        assert r.headers["content-type"].startswith("multipart/x-mixed-replace")
+        assert r.content.count(b"--frame\r\nContent-Type: image/jpeg") == 3
+        assert client.get("/api/gates/cikis/live.mjpg").status_code == 503
+    finally:
+        del client.app_ref.state.workers["giris"]

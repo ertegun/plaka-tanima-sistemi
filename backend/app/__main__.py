@@ -46,7 +46,8 @@ def main() -> None:
     threading.Thread(target=_announce, args=(port, urls(settings.http.host, port), a.browser),
                      daemon=True).start()
     uvicorn.run(app, host=settings.http.host, port=port, log_config=None,
-                ws_ping_interval=None)
+                ws_ping_interval=None,
+                timeout_graceful_shutdown=3)   # açık canlı görüntü akışları servis durdurmayı bekletmesin
 
 
 if __name__ == "__main__":

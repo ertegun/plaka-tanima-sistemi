@@ -75,7 +75,9 @@ export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
                     {[
                       ["Zaman", fmtTime(e.ts)],
                       ["Kapı / yön", `${e.gate_id} · ${DIRECTION_LABEL[e.direction] ?? e.direction}`],
-                      ["Okunan", <ReadText value={e.read_text} />],
+                      ["Okunan", <><ReadText value={e.read_text} />{e.reasons?.read_tr && (
+                        <Typography component="span" variant="body2" color="text.secondary"> → TR formatı: <ReadText value={e.reasons.read_tr} /></Typography>
+                      )}</>],
                       ["Eşleşen", <><Plate value={e.candidate_plate} /> {e.candidate_kind === "guest" && <Chip size="small" label="misafir" />}</>],
                       ["Sahip / daire", <Owner e={{ ...e, candidate_kind: null }} />],
                       ["Puan", e.score?.toFixed(3)],

@@ -10,12 +10,14 @@ from dataclasses import dataclass, field
 from ..core.config import DecisionCfg, GateCfg
 from ..matching import Candidate, Match, rank
 from ..matching.plate import is_valid_tr
+from ..matching.tr_format import correct_tr
 from ..vision.types import VoteResult
 
 AUTO_OPEN = "auto_open"
 SUSPICIOUS = "suspicious"
 DENIED = "denied"
 LOGGED = "logged"          # tanındı ama açma gerekmiyor (çıkış, cooldown vb.)
+TR_FIX_COST_FACTOR = 0.5
 
 
 @dataclass
@@ -45,6 +47,14 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
     reasons: dict = {"read": vote.text, "consistency": vote.consistency, "n_reads": vote.n_reads,
                      "valid_tr_format": is_valid_tr(vote.text), "rules": []}
 
+    # TR formatına göre düzeltme: "GASA349" → "64SA349". Format bilgisi, rakam yerindeki
+    # harfin yanlış okunduğunu kesinleştirdiği için düzeltme maliyetinin yarısı sayılır.
+    variants: list[tuple[str, float]] = []
+    corr = correct_tr(vote.text, vote.char_confs)
+    if corr and corr.changed:
+        reasons["read_tr"] = corr.text
+        variants.append((corr.text, TR_FIX_COST_FACTOR * corr.cost))
+
     pool = list(candidates)
     # Anti-passback: girişte zaten içerideki araç aday olamaz
     if cfg.anti_passback and ctx.direction == "entry":
@@ -53,7 +63,7 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
             reasons["rules"].append({"rule": "anti_passback", "excluded": excluded})
         pool = [c for c in pool if c.vehicle_id not in ctx.inside]
 
-    top = rank(vote.text, pool, vote.char_confs, top_n=5)
+    top = rank(vote.text, pool, vote.char_confs, top_n=5, variants=variants)
     reasons["top"] = [{"plate": m.candidate.plate, "kind": m.candidate.kind,
                        "sim": round(m.similarity, 4), "exact": m.exact_matches} for m in top]
     if not top:
@@ -91,7 +101,12 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
     if best.exact_matches < cfg.min_matching_chars:
         demote("R1_min_chars", exact=best.exact_matches, need=cfg.min_matching_chars)
     if cfg.require_city_code and not best.city_ok:
-        demote("R1_city_code")
+        if best.city_missing:
+            # Plakanın solu okunamamış (parlama/kesilme): il kodu bilinmiyor, farklı değil.
+            # Sıradan site için kabul edilen risk; okunan kısım R1/R2 ve puan eşiğinden geçmeli.
+            reasons["rules"].append({"rule": "R1_city_code_unread"})
+        else:
+            demote("R1_city_code")
     # R2 — iki aday birbirine çok yakınsa (aynı plakanın tekrar kayıtları hariç)
     rival = next((m for m in top[1:] if m.candidate.plate != best.candidate.plate), None)
     if rival is not None:

@@ -9,19 +9,75 @@ import { StatusChip } from "../components/common";
 import EventDetail from "../components/EventDetail";
 import EventTable from "../components/EventTable";
 
-function CameraView({ gate }: { gate: Gate }) {
-  const [t, setT] = useState(Date.now());
-  const [ok, setOk] = useState(true);
+const HEADER_END = [13, 10, 13, 10];   // CRLF CRLF (multipart parca basligi sonu)
+
+function indexOfSeq(buf: Uint8Array, seq: number[], from = 0): number {
+  outer: for (let i = from; i <= buf.length - seq.length; i++) {
+    for (let k = 0; k < seq.length; k++) if (buf[i + k] !== seq[k]) continue outer;
+    return i;
+  }
+  return -1;
+}
+
+/** MJPEG akışını okur (multipart, her parçada Content-Length), her kareyi onFrame'e verir.
+ *  Akış biter, koparsa ya da 6 sn kare gelmezse 2 sn sonra yeniden bağlanır. */
+function useMjpeg(url: string, onFrame: (b: Blob | null) => void) {
   useEffect(() => {
-    const iv = window.setInterval(() => setT(Date.now()), 1500);
-    return () => window.clearInterval(iv);
-  }, []);
+    let stopped = false;
+    let ctrl: AbortController | null = null;
+    let lastFrame = 0;
+    const watchdog = window.setInterval(() => {
+      if (ctrl && lastFrame && Date.now() - lastFrame > 6000) ctrl.abort();
+    }, 1000);
+    (async () => {
+      while (!stopped) {
+        ctrl = new AbortController();
+        lastFrame = Date.now();
+        try {
+          const res = await fetch(url, { credentials: "same-origin", signal: ctrl.signal, cache: "no-store" });
+          if (!res.ok || !res.body) throw new Error(String(res.status));
+          const reader = res.body.getReader();
+          let buf = new Uint8Array(0);
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            const nb = new Uint8Array(buf.length + value.length);
+            nb.set(buf); nb.set(value, buf.length); buf = nb;
+            for (;;) {
+              const h = indexOfSeq(buf, HEADER_END);
+              if (h < 0) break;
+              const head = new TextDecoder().decode(buf.subarray(0, h));
+              const m = /Content-Length:\s*(\d+)/i.exec(head);
+              if (!m) { buf = buf.subarray(h + 4); continue; }
+              const len = Number(m[1]);
+              if (buf.length < h + 4 + len) break;
+              onFrame(new Blob([buf.slice(h + 4, h + 4 + len)], { type: "image/jpeg" }));
+              lastFrame = Date.now();
+              buf = buf.subarray(h + 4 + len);
+            }
+          }
+        } catch { /* koptu: aşağıda yeniden bağlan */ }
+        if (stopped) break;
+        onFrame(null);
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    })();
+    return () => { stopped = true; ctrl?.abort(); window.clearInterval(watchdog); };
+  }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+function CameraView({ gate }: { gate: Gate }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useMjpeg(`/api/gates/${gate.id}/live.mjpg`, (b) => setSrc((old) => {
+    if (old) URL.revokeObjectURL(old);
+    return b ? URL.createObjectURL(b) : null;
+  }));
   if (!gate.camera_configured) return <Typography color="text.secondary">Kamera tanımlı değil — Ayarlar → Kapılar → Düzenle</Typography>;
   return (
     <Box sx={{ position: "relative", aspectRatio: "16/9", bgcolor: "#111", borderRadius: 1, overflow: "hidden" }}>
-      <Box component="img" src={`/api/gates/${gate.id}/snapshot.jpg?t=${t}`} onLoad={() => setOk(true)} onError={() => setOk(false)}
-        sx={{ width: "100%", height: "100%", objectFit: "contain", display: ok ? "block" : "none" }} />
-      {!ok && <Typography sx={{ color: "grey.500", position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Kameraya bağlanılıyor…</Typography>}
+      {src
+        ? <Box component="img" src={src} sx={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+        : <Typography sx={{ color: "grey.500", position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>Kameraya bağlanılıyor…</Typography>}
     </Box>
   );
 }

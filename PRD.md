@@ -277,6 +277,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M2.3 Ağırlıklı edit mesafesi ile kayıtlı plaka + aktif misafir listesine eşleştirme ✅ 2026-11-25
 - [x] M2.4 En iyi N aday ve aralarındaki fark (margin) hesabı ✅ 2026-11-25
 - [x] M2.5 Birim testleri (sentetik bozulmuş plakalarla) ✅ 2026-11-25
+- [x] M2.6 Saha okuma hatalarına göre iyileştirme: TR formatına göre düzeltme (rakam yerindeki harf → benzer rakam, harf yerindeki rakam → benzer harf, Q/W/X yok, il kodu 01–81; `GASA349` → `64SA349`), plaka başı/sonundaki eksik karakter yarı maliyet, il kodunda tek benzer karakter farkına izin (72↔77), 1↔7 ve 2↔7 karıştırma çiftleri, farklı uzunluktaki kare okumaları tutarlılığa kısmen sayılır. Olay detayında "TR formatı" düzeltilmiş okuma gösterilir ✅ 2026-12-07
 
 **Kabul:** Sentetik testte 1–2 karakter hatalı okumalar doğru adaya eşleşiyor; benzer iki plakada margin kuralı tetikleniyor.
 
@@ -314,7 +315,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 
 #### M6 · Web Arayüzü (Temel)
 - [x] M6.1 Giriş (oturum, rol bazlı yetki) ✅ 2026-11-25 — React + MUI. 2026-12-02: giriş ekranında yönetici/görevli hesapları simge olarak listelenir, sadece parola girilir; parola isteğe bağlı tarayıcıda hatırlanır (tek tıkla giriş); oturum "Çıkış"a kadar açık kalır; parola en az 4 karakter, Ayarlar'dan değiştirilebilir; görevli sadece canlı ekran + Bariyeri aç (API'de de admin dışı yazma/kayıt okuma kapalı)
-- [x] M6.2 Canlı ekran: kamera önizleme (snapshot/MJPEG), son olaylar (WebSocket) ✅ 2026-11-25
+- [x] M6.2 Canlı ekran: kamera önizleme (snapshot/MJPEG), son olaylar (WebSocket) ✅ 2026-11-25 · MJPEG akışı (`/api/gates/{id}/live.mjpg`, ~12 fps, koparsa kendiliğinden yeniden bağlanır) ✅ 2026-12-07
 - [x] M6.3 Şüpheli kuyruğu: fotoğraf, okunan metin, adaylar, gerekçe; **Aç / Reddet** ✅ 2026-11-25 — 2026-12-02: canlı ekrandan kaldırıldı (görevli Bariyeri aç kullanır, şüpheliler Etiketleme'de)
 - [x] M6.4 Manuel açma butonu ✅ 2026-11-25 — 2026-11-30: sebep sorulmaz, tıklayınca açar; tıklama anındaki kamera karesi kaydedilir
 - [x] M6.9 Manuel bariyer açma raporu: fotoğraf, saat, kapı, kullanıcı; kapı/tarih filtresi ✅ 2026-11-30
@@ -453,7 +454,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 |---|---|---|---|
 | F0 | M0 Proje iskeleti ve saha | 🟨 Devam ediyor | — |
 | F1 | M1 Görüntü hattı | 🟨 Devam ediyor | — |
-| F1 | M2 Eşleştirme | ✅ Tamamlandı | 2026-11-25 |
+| F1 | M2 Eşleştirme | ✅ Tamamlandı | 2026-12-07 |
 | F1 | M3 Karar motoru | ✅ Tamamlandı | 2026-11-25 |
 | F1 | M4 Röle ve firmware | 🟨 Devam ediyor | — |
 | F1 | M5 Veritabanı ve servisler | 🟨 Devam ediyor | — |
@@ -511,3 +512,6 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-03 | 0.21 | M6.6: tablolarda plakanın yanında "Sahip / daire" sütunu (canlı, geçmiş, etiketleme, manuel açma raporu, olay detayı; araç listesinde ayrı "Sahip" sütunu ve isimle arama). Bilgi olay listelerine sunucuda eklenir, görevli de görür. |
 | 2026-12-03 | 0.22 | KVKK aydınlatma metni arayüze taşındı (**KVKK Metni** sayfası): saklama süreleri config'den, veri sorumlusu bilgisi (site adı, adres, e-posta, telefon) arayüzden girilir ve `runtime.json`'a yazılır; "PDF indir" tarayıcının yazdırma → PDF olarak kaydet özelliğini kullanır. `docs/KVKK-AYDINLATMA.md` kaldırıldı. |
 | 2026-12-03 | 0.23 | M6.6: olay detay penceresinde "← Önceki / Sonraki →" butonları ve sol/sağ ok tuşlarıyla listedeki (canlı, geçmiş, etiketleme, manuel açma raporu) olaylar arasında geçiş. |
+| 2026-12-07 | 0.24 | M2.6: sahadaki gerçek hatalardan eşleştirme iyileştirmesi. `34KH924`→`34KH9247` (son karakter eksik) ve `77ADA919`→`72ADA919` (il kodunda 2↔7) artık otomatik açar; `ZL278`→`34BZL278` (sol taraf parlamada kayıp) reddedilmek yerine şüpheliye düşer; TR formatına oturmayan okumalar düzeltilir (`GASA349`→`64SA349`) ve eşleştirmede kullanılır. |
+| 2026-12-07 | 0.25 | M6.2: canlı ekran 1,5 sn'de bir fotoğraf yerine kesintisiz MJPEG akışı (~12 fps). Kameraya ek bağlantı açmaz, görüntü hattının okuduğu son kareyi gönderir. Servis durdurulurken açık akışlar en fazla 3 sn bekletir. Not: sahadaki kameraların ana akışı da 704×576; `subtype=0` çözünürlük kazandırmıyor. |
+| 2026-12-07 | 0.26 | M2.6/R1: il kodu **okunamamış** (plakanın solu kesik/parlamada kayıp, örn. `ZL278`→`34BZL278`) okumalarda il kodu kuralı engel olmaz (`R1_city_code_unread`); okunan kısım yine en az 5 birebir karakter (R1), aday farkı (R2) ve puan eşiğinden geçmeli. İl kodu **okunmuş ve farklıysa** (`35BZL278`) Şüpheli'ye düşer. `?` okunmamış değil tanınmamış sayılır. Gerekçe: 70 dairelik sıradan site; yanlış açma bedeli düşük, kapıda bekletme bedeli yüksek. |
