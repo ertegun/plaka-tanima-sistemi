@@ -3,7 +3,7 @@ import {
   TableCell, TableHead, TableRow, TextField, Typography, FormControlLabel,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { api, type DecisionCfg, type Gate, type GateCfg, type SystemStatus, type User } from "../api";
+import { api, type DecisionCfg, type Gate, type GateCfg, type SystemStatus, type User, type VideoCfg } from "../api";
 import GateEditor from "../components/GateEditor";
 import { useRun } from "../context";
 
@@ -16,6 +16,7 @@ function Num({ label, value, onChange, step = 0.01, help }: { label: string; val
 
 export default function Settings() {
   const [cfg, setCfg] = useState<DecisionCfg | null>(null);
+  const [video, setVideo] = useState<VideoCfg | null>(null);
   const [st, setSt] = useState<SystemStatus | null>(null);
   const [gates, setGates] = useState<Gate[]>([]);
   const [users, setUsers] = useState<User[]>([]);
@@ -27,6 +28,7 @@ export default function Settings() {
 
   const load = () => Promise.all([
     api<DecisionCfg>("/api/settings/decision").then(setCfg),
+    api<VideoCfg>("/api/settings/video").then(setVideo),
     api<SystemStatus>("/api/status").then(setSt),
     api<Gate[]>("/api/gates").then(setGates),
     api<User[]>("/api/users").then(setUsers),
@@ -36,6 +38,12 @@ export default function Settings() {
 
   const upd = (p: Partial<DecisionCfg>) => setCfg((c) => (c ? { ...c, ...p } : c));
   const save = () => cfg && run(() => api("/api/settings/decision", { method: "PUT", json: cfg }), "Eşikler kaydedildi");
+  const toggleVideo = async (enabled: boolean) => {
+    if (!video) return;
+    const r = await run(() => api<VideoCfg>("/api/settings/video", { method: "PUT", json: { ...video, enabled } }),
+      enabled ? "Geçiş videosu açıldı" : "Geçiş videosu kapatıldı");
+    if (r) setVideo(r);
+  };
   const checkRelay = async (id: string) => {
     const r = await run(() => api<{ online: boolean; status: any }>(`/api/gates/${id}/relay/check`, { method: "POST" }));
     if (r) run(async () => { if (!r.online) throw new Error("Röleye ulaşılamadı: " + JSON.stringify(r.status)); }, "Röle çevrimiçi");
@@ -104,6 +112,19 @@ export default function Settings() {
                     ["Test modu", st.dev_mode ? "açık" : "kapalı"],
                   ].map(([k, v], i) => <TableRow key={i}><TableCell sx={{ color: "text.secondary" }}>{k}</TableCell><TableCell>{v}</TableCell></TableRow>)}
                 </TableBody></Table>
+              </CardContent>
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Geçiş videosu" subheader="Hareketin başından bariyer açılışına kadar düşük çözünürlüklü kısa klip" />
+            {video && (
+              <CardContent sx={{ pt: 0 }}>
+                <FormControlLabel control={<Switch checked={video.enabled} onChange={(e) => toggleVideo(e.target.checked)} />}
+                  label={video.enabled ? "Kayıt açık" : "Kayıt kapalı"} />
+                <Typography variant="body2" color="text.secondary">
+                  {video.width} px, {video.fps} fps, en fazla {video.max_s} sn. Klipler görüntülerle aynı sürede silinir.
+                  Kapalıyken de kapıda bekleme süresi (ilk hareketten açılışa) her olaya kaydedilir.
+                </Typography>
               </CardContent>
             )}
           </Card>

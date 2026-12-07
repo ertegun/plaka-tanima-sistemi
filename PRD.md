@@ -268,6 +268,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M1.7 Geçiş yönü tespiti (plaka kutusunun hareket yönü) ✅ 2026-11-25
 - [x] M1.8 Snapshot + plaka kırpıntısı kaydı ✅ 2026-11-25
 - [~] M1.9 Performans: boşta CPU < %5, 1 kamera RAM < 700 MB ölçümü 🟨 sentetik videoyla 1 kamera ~260 MB RAM ölçüldü; Windows'ta ve gerçek kamerayla ölçülecek
+- [~] M1.10 Kapıda bekleme süresi ve geçiş videosu: her olaya ilk hareket (`motion_at`) ve bariyer açma komutu (`opened_at`) zamanı yazılır; Geçmiş'te "Bekleme" sütunu, olay detayında tanıma/açılış süreleri. İsteğe bağlı (Ayarlar → Geçiş videosu, varsayılan kapalı) alt akıştan 480 px 5 fps WebM klip: hareketten 2 sn önce başlar, açılıştan 2 sn sonra biter (şüphelide görevli en fazla 90 sn beklenir). 🟨 birim testleri geçti; sahada gerçek kamerayla doğrulanacak
 
 **Kabul:** Test videolarında araç başına tek olay üretiliyor; NFR-2 ve NFR-3 sağlanıyor.
 
@@ -516,3 +517,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-07 | 0.25 | M6.2: canlı ekran 1,5 sn'de bir fotoğraf yerine kesintisiz MJPEG akışı (~12 fps). Kameraya ek bağlantı açmaz, görüntü hattının okuduğu son kareyi gönderir. Servis durdurulurken açık akışlar en fazla 3 sn bekletir. Not: sahadaki kameraların ana akışı da 704×576; `subtype=0` çözünürlük kazandırmıyor. |
 | 2026-12-07 | 0.26 | M2.6/R1: il kodu **okunamamış** (plakanın solu kesik/parlamada kayıp, örn. `ZL278`→`34BZL278`) okumalarda il kodu kuralı engel olmaz (`R1_city_code_unread`); okunan kısım yine en az 5 birebir karakter (R1), aday farkı (R2) ve puan eşiğinden geçmeli. İl kodu **okunmuş ve farklıysa** (`35BZL278`) Şüpheli'ye düşer. `?` okunmamış değil tanınmamış sayılır. Gerekçe: 70 dairelik sıradan site; yanlış açma bedeli düşük, kapıda bekletme bedeli yüksek. |
 | 2026-12-07 | 0.27 | M9.1/M9.2: eğitim verisi taşıma — sahada Bakım sayfasından zip indirilir (isteğe bağlı başlangıç tarihi), geliştirme PC'sinde içe alınıp fast-plate-ocr biçiminde train/val/test CSV kurulur. Tekrar içe almak çoğaltmaz (olay kimliğine göre birleştirir). |
+| 2026-12-07 | 0.28 | M1.10: kapıda bekleme süresi (ilk hareketten bariyer açılışına, görevli şüpheliyi canlı ekrandan açsa da) her olaya kaydedilir; Geçmiş'te "Bekleme" sütunu. İsteğe bağlı düşük çözünürlüklü geçiş videosu (WebM, Ayarlar'dan aç/kapat, varsayılan kapalı); görüntülerle aynı saklama süresinde silinir. Şema: `events` tablosuna `video_path`, `motion_at`, `opened_at` (göç adımı 1–3). |

@@ -20,7 +20,7 @@ from sqlmodel import select
 
 from . import __version__
 from .api import auth, events, gate_settings, gates, maintenance, registry, system
-from .core.config import DecisionCfg, GateCfg, Settings, SiteCfg, load_settings
+from .core.config import DecisionCfg, GateCfg, Settings, SiteCfg, VideoCfg, load_settings
 from .core.security import hash_password
 from .db.models import User
 from .db.session import init_engine, session_scope
@@ -59,6 +59,8 @@ def apply_runtime_overrides(settings: Settings) -> None:
             settings.decision = DecisionCfg(**data["decision"])
         if "site" in data:
             settings.site = SiteCfg(**data["site"])
+        if "video" in data:
+            settings.video = VideoCfg(**data["video"])
         if "gates" in data:   # arayüzden düzenlenen kapılar config.yaml'ı ezer (M6.7)
             try:
                 settings.gates = [GateCfg(**g) for g in data["gates"]]

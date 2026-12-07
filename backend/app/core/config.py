@@ -63,6 +63,18 @@ class AlprCfg(BaseModel):
     providers: list[str] = Field(default_factory=lambda: ["CPUExecutionProvider"])
 
 
+class VideoCfg(BaseModel):
+    """Geçiş klibi (M1.10): hareketin başından bariyer açılışına kadar alt akıştan düşük çözünürlüklü video.
+    Sürekli gerekmediği için varsayılan kapalı; Ayarlar sayfasından açılır. Kapalıyken de hareket → karar →
+    açılış süreleri olaya yazılır."""
+    enabled: bool = False
+    width: int = 480          # piksel (yükseklik orana göre)
+    fps: float = 5.0
+    pre_s: float = 2.0        # hareketten önceki kısım
+    post_s: float = 2.0       # açılıştan sonra kayda devam
+    max_s: float = 90.0       # şüpheli olayda görevlinin açmasını en fazla bu kadar bekle
+
+
 class SiteCfg(BaseModel):
     """KVKK aydınlatma metnindeki veri sorumlusu bilgileri (arayüzden düzenlenir)."""
     name: str = ""
@@ -85,6 +97,7 @@ class Settings(BaseModel):
     label_retention_days: int = 730   # etiketli olaylar ve görüntüleri (eğitim verisi)
     site: SiteCfg = Field(default_factory=SiteCfg)
     alpr: AlprCfg = Field(default_factory=AlprCfg)
+    video: VideoCfg = Field(default_factory=VideoCfg)
     decision: DecisionCfg = Field(default_factory=DecisionCfg)
     gates: list[GateCfg] = Field(default_factory=list)
     dev_mode: bool = True           # simülasyon uçlarını açar

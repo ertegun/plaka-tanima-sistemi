@@ -12,6 +12,7 @@ from ..core.config import GateCfg
 from ..services.processor import Processor
 from .alpr import Recognizer, crop
 from .capture import StreamReader
+from .clip import ClipRecorder
 from .motion import MotionDetector, in_roi
 from .types import PlateRead
 from .voting import vote
@@ -30,6 +31,12 @@ class GateWorker:
         self.main = self.sub if cam.main_url in ("", self.sub.url) \
             else StreamReader(cam.main_url, f"{cfg.id}-main")
         self.motion = MotionDetector(cam.roi,cam.motion_threshold)
+        st = processor.settings
+        self.clip = ClipRecorder(self.sub, st.video, st.data_dir / "tmp", cfg.id,
+                                 last_open=self._last_open,
+                                 on_done=lambda eid, path, opened: processor.finish_pass(eid, path, opened))
+        self._motion_start: float | None = None   # bu geçişte ilk hareket (kapıda bekleme süresi için)
+        self._motion_last = 0.0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.last_burst_ts = 0.0
@@ -39,7 +46,12 @@ class GateWorker:
     def online(self) -> bool:
         return self.sub.online and self.main.online
 
+    def _last_open(self) -> float | None:
+        gs = self.proc.gates.get(self.cfg.id)
+        return gs.last_open_ts if gs else None
+
     def start(self) -> None:
+        self.clip.start()
         self.sub.start()
         if self.main is not self.sub:
             self.main.start()
@@ -48,6 +60,7 @@ class GateWorker:
 
     def stop(self) -> None:
         self._stop.set()
+        self.clip.stop()
         self.sub.stop()
         if self.main is not self.sub:
             self.main.stop()
@@ -59,7 +72,7 @@ class GateWorker:
     def _run(self) -> None:
         last_seq = -1
         while not self._stop.is_set():
-            frame, _, seq = self.sub.latest()
+            frame, ts, seq = self.sub.latest()
             gs = self.proc.gates.get(self.cfg.id)
             if gs is not None:
                 gs.camera_online = self.online
@@ -67,9 +80,23 @@ class GateWorker:
                 self._stop.wait(0.1)
                 continue
             last_seq = seq
-            if self.motion.update(frame) and self.rec.available:
-                self._burst()
+            if self.motion.update(frame):
+                self._on_motion(ts)
+                if self.rec.available:
+                    self._burst()
+                    self._motion_last = time.time()
+            elif self._motion_start is not None and time.time() - self._motion_last > self.QUIET_S:
+                self._motion_start = None   # geçiş olaysız bitti (yaya, gölge)
+                self.clip.cancel()
             self._stop.wait(0.15)   # substream'i ~6 fps'de kontrol etmek yeterli
+
+    QUIET_S = 3.0   # bu kadar hareketsizlik yeni geçiş sayılır
+
+    def _on_motion(self, ts: float) -> None:
+        if self._motion_start is None or ts - self._motion_last > self.QUIET_S:
+            self._motion_start = ts
+        self._motion_last = ts
+        self.clip.begin(self._motion_start)
 
     def _burst(self) -> None:
         cam = self.cfg.camera
@@ -108,9 +135,13 @@ class GateWorker:
         self.stats["last_ms"] = round((time.perf_counter() - t0) * 1000, 1)
         self.stats["events"] += 1
         try:
-            self.proc.process(self.cfg.id, v, reads, frame=best_frame, crop=best_crop)
+            ev = self.proc.process(self.cfg.id, v, reads, frame=best_frame, crop=best_crop,
+                                   motion_ts=self._motion_start)
+            if self.clip.active and self.clip.start_ts == self._motion_start:
+                self.clip.attach(ev.id)
         except Exception:
             log.exception("[%s] olay işlenemedi", self.cfg.id)
+        self._motion_start = None
         # Aynı aracın ikinci kez tetiklemesini önlemek için hareketin sönmesini bekle
         self._settle()
 

@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, WebSocket
 from pydantic import BaseModel
 
-from ..core.config import DecisionCfg, SiteCfg
+from ..core.config import DecisionCfg, SiteCfg, VideoCfg
 from ..core.security import read_token
 from ..db.models import AuditLog, User
 from ..db.session import session_scope
@@ -57,6 +57,27 @@ def put_decision(body: DecisionCfg, request: Request, user: User = Depends(requi
         s.add(AuditLog(user=actor(user), action="decision_update", detail=body.model_dump()))
         s.commit()
     return body
+
+
+@router.get("/settings/video")
+def get_video(request: Request, _: User = Depends(current_user)):
+    return request.app.state.settings.video
+
+
+@router.put("/settings/video")
+def put_video(body: VideoCfg, request: Request, user: User = Depends(require_admin)):
+    """Geçiş videosu (M1.10). Çalışan kapı hatları aynı nesneyi okur: yerinde güncellenir, hemen geçerli."""
+    if not (160 <= body.width <= 1280 and 1 <= body.fps <= 15 and 0 <= body.pre_s <= 10
+            and 0 <= body.post_s <= 10 and 10 <= body.max_s <= 600):
+        raise HTTPException(400, "Genişlik 160–1280, fps 1–15, ön/son kayıt 0–10 sn, en uzun 10–600 sn olmalı")
+    st = request.app.state
+    for k, v in body.model_dump().items():
+        setattr(st.settings.video, k, v)
+    write_runtime(st.settings, "video", body.model_dump())
+    with session_scope() as s:
+        s.add(AuditLog(user=actor(user), action="video_update", detail=body.model_dump()))
+        s.commit()
+    return st.settings.video
 
 
 @router.get("/settings/kvkk")

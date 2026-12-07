@@ -4,7 +4,7 @@ import {
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import { useEffect, useState } from "react";
-import { api, DIRECTION_LABEL, fmtTime, imageUrl, type EventItem, type FrameRead, type Label } from "../api";
+import { api, DIRECTION_LABEL, fmtSecs, fmtTime, imageUrl, type EventItem, type FrameRead, type Label } from "../api";
 import { useAuth, useRun } from "../context";
 import { DecisionChip, Owner, Plate, ReadText } from "./common";
 
@@ -68,6 +68,13 @@ export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
                   ? <Box component="img" src={imageUrl(e.snapshot_path)} sx={{ width: "100%", borderRadius: 1 }} />
                   : <Alert severity="info">Görüntü yok</Alert>}
                 {e.crop_path && <Box component="img" src={imageUrl(e.crop_path)} sx={{ mt: 1, height: 64, borderRadius: 1 }} />}
+                {e.video_path && (
+                  <Box sx={{ mt: 1 }}>
+                    <Typography variant="subtitle2" gutterBottom>Geçiş videosu</Typography>
+                    <Box component="video" key={e.video_path} src={imageUrl(e.video_path)} controls preload="metadata"
+                      sx={{ width: "100%", borderRadius: 1, bgcolor: "black" }} />
+                  </Box>
+                )}
               </Grid>
               <Grid size={{ xs: 12, md: 5 }}>
                 <Table size="small">
@@ -83,6 +90,11 @@ export default function EventDetail({ id, onClose, onChanged, ids, onNav }: {
                       ["Puan", e.score?.toFixed(3)],
                       ["Karar", <><DecisionChip value={e.decision} /> {e.relay_ok === false && <Chip size="small" color="error" label="röle hatası" />}</>],
                       ["Karar veren", e.decided_by],
+                      ...(e.motion_at ? [["Kapıda süre", <>
+                        <div>İlk hareket: {fmtTime(e.motion_at)}</div>
+                        <div>Tanıma: {fmtSecs(e.recognize_s)}</div>
+                        <div>Bariyer açılışı: {e.wait_s != null ? <b>{fmtSecs(e.wait_s)}</b> : <Typography component="span" variant="body2" color="text.secondary">açılmadı</Typography>}</div>
+                      </>]] : []),
                       ...(e.note ? [["Not", e.note]] : []),
                       ["Etiketler", d.labels.length ? d.labels.map((l) => (
                         <div key={l.id}>{VOTE_LABEL[l.vote]} {l.true_plate && <Plate value={l.true_plate} size="sm" />} <Typography component="span" variant="caption" color="text.secondary">({l.source})</Typography></div>

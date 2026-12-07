@@ -86,6 +86,9 @@ class Event(SQLModel, table=True):
     reasons: dict = Field(default_factory=dict, sa_column=Column(JSON))
     snapshot_path: str | None = None
     crop_path: str | None = None
+    video_path: str | None = None        # geçiş klibi (M1.10)
+    motion_at: datetime | None = None    # kapıda ilk hareket (araç geldi)
+    opened_at: datetime | None = None    # bariyere açma komutu gönderildi (otomatik ya da görevli)
     relay_ok: bool | None = None
     resolved: bool = True                # şüpheliler false başlar
     note: str = ""

@@ -5,10 +5,11 @@ Kamera hattı, simülasyon ucu ve görsel yükleme aynı yolu kullanır.
 from __future__ import annotations
 
 import logging
+import shutil
 import threading
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlmodel import Session, col, select
@@ -23,6 +24,7 @@ from ..db.models import (
     Presence,
     Unit,
     Vehicle,
+    aware,
     utcnow,
 )
 from ..db.session import session_scope
@@ -59,8 +61,21 @@ def with_owner(s: Session, events: list[Event]) -> list[dict]:
         uid = g_unit.get(e.candidate_ref_id) if e.candidate_kind == "guest" else v_unit.get(e.vehicle_id)
         u = units.get(uid)
         out.append({**e.model_dump(mode="json"), "unit_label": f"{u.block} {u.number}".strip() if u else "",
-                    "owner_name": u.owner_name if u else ""})
+                    "owner_name": u.owner_name if u else "", **timing(e)})
     return out
+
+
+def _secs(a: datetime | None, b: datetime | None) -> float | None:
+    return round((aware(b) - aware(a)).total_seconds(), 1) if a and b else None
+
+
+def timing(e: Event) -> dict:
+    """Kapıda geçen süreler (sn): ilk hareketten karara (tanıma) ve bariyerin açılmasına (bekleme)."""
+    return {"recognize_s": _secs(e.motion_at, e.ts), "wait_s": _secs(e.motion_at, e.opened_at)}
+
+
+def _dt(ts: float | None) -> datetime | None:
+    return datetime.fromtimestamp(ts, UTC) if ts else None
 
 
 def event_dict(e: Event) -> dict:
@@ -100,7 +115,8 @@ class Processor:
 
     # ---------- ana akış ----------
     def process(self, gate_id: str, vote: VoteResult, reads: list[PlateRead] | None = None,
-                frame=None, crop=None, direction: str | None = None) -> Event:
+                frame=None, crop=None, direction: str | None = None,
+                motion_ts: float | None = None) -> Event:
         gs = self.gates[gate_id]
         g = gs.cfg
         if direction is None:
@@ -117,7 +133,7 @@ class Processor:
             self._guest_rules(d, direction)
 
             ev = Event(gate_id=g.id, direction=direction, read_text=vote.text, score=d.score,
-                       decision=d.action, reasons=d.reasons,
+                       decision=d.action, reasons=d.reasons, motion_at=_dt(motion_ts),
                        resolved=d.action != SUSPICIOUS)
             if d.candidate:
                 c = d.candidate
@@ -134,7 +150,7 @@ class Processor:
 
             if d.action == AUTO_OPEN:
                 res = gs.relay.open(g.relay.pulse_ms)
-                ev.relay_ok = res.ok
+                ev.relay_ok, ev.opened_at = res.ok, utcnow()
                 if not res.ok:
                     ev.reasons = {**ev.reasons, "relay_error": res.detail}
                 gs.last_open_ts, gs.last_open_ref = time.time(), (d.candidate.kind, d.candidate.ref_id)
@@ -201,6 +217,32 @@ class Processor:
                 out.append(None)
         return out[0], out[1]
 
+    def finish_pass(self, event_id: int, clip: Path | None, opened_ts: float | None) -> None:
+        """Geçiş bitti (M1.10): klibi olayın gün klasörüne taşı. Görevli kapıyı olaydan değil canlı ekrandan
+        açtıysa açılış zamanı da buradan yazılır (bekleme süresi)."""
+        with session_scope() as s:
+            ev = s.get(Event, event_id)
+            if ev is None:
+                if clip:
+                    clip.unlink(missing_ok=True)
+                return
+            if clip and clip.exists() and clip.stat().st_size > 0:
+                rel = Path(ev.ts.strftime("%Y/%m/%d")) / f"{ev.id}_clip{clip.suffix}"
+                dest = self.settings.images_dir / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(clip, dest)
+                ev.video_path = rel.as_posix()
+            elif clip:
+                clip.unlink(missing_ok=True)
+            if ev.opened_at is None and opened_ts:
+                ev.opened_at = _dt(opened_ts)
+            if not (ev.video_path or ev.opened_at):
+                return
+            s.add(ev)
+            s.commit()
+            s.refresh(ev)
+        bus.publish("event", event_dict(ev))
+
     # ---------- kullanıcı eylemleri ----------
     def resolve(self, event_id: int, approve: bool, user: str, user_id: int | None,
                 source: str = "queue", true_plate: str | None = None) -> Event:
@@ -212,7 +254,7 @@ class Processor:
             if approve:
                 if gs:
                     res = gs.relay.open(gs.cfg.relay.pulse_ms)
-                    ev.relay_ok = res.ok
+                    ev.relay_ok, ev.opened_at = res.ok, ev.opened_at or utcnow()
                     gs.last_open_ts, gs.last_open_ref = time.time(), (ev.candidate_kind, ev.candidate_ref_id)
                 ev.decision = "manual_open"
                 if ev.candidate_plate:
@@ -239,6 +281,7 @@ class Processor:
         gs.last_open_ts, gs.last_open_ref = time.time(), ("manual", None)
         with session_scope() as s:
             ev = Event(gate_id=gate_id, decision="manual_open", decided_by=user, relay_ok=res.ok,
+                       opened_at=utcnow(),
                        note=reason, reasons={"manual": True, "relay": res.detail})
             s.add(ev)
             s.add(AuditLog(user=user, action="manual_open", target=f"gate:{gate_id}",

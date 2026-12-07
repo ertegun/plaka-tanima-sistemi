@@ -15,6 +15,17 @@ alpr:
   ocr_model: cct-xs-v2-global-model    # alternatif: european-plates-mobile-vit-v2-model
   providers: [CPUExecutionProvider]    # Windows GPU: [DmlExecutionProvider, CPUExecutionProvider]
 
+# Geçiş videosu: hareketin başından bariyer açılışına kadar alt akıştan düşük çözünürlüklü klip (WebM).
+# Arayüzden (Ayarlar → Geçiş videosu) açılıp kapatılır; oradan değişince data/runtime.json bunu ezer.
+# Kapalıyken de "hareketten açılışa kaç sn" (kapıda bekleme) süresi her olaya yazılır.
+video:
+  enabled: false
+  width: 480                 # piksel
+  fps: 5
+  pre_s: 2                   # hareketten önceki kısım (sn)
+  post_s: 2                  # açılıştan sonra (sn)
+  max_s: 90                  # şüpheli araçta görevlinin açmasını en fazla bu kadar bekle (sn)
+
 # Karar eşikleri. Web arayüzünden (Ayarlar) değiştirilirse data/runtime.json'a yazılır ve bunu ezer.
 decision:
   t_high: 0.80               # ≥ otomatik aç

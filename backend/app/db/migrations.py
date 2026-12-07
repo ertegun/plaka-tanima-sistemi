@@ -16,7 +16,12 @@ log = logging.getLogger(__name__)
 
 # Örnek: "ALTER TABLE vehicle ADD COLUMN renk2 VARCHAR NOT NULL DEFAULT ''"
 #        ya da def adim(conn): conn.execute(text("UPDATE ..."))
-MIGRATIONS: list[str | Callable[[Connection], None]] = []
+MIGRATIONS: list[str | Callable[[Connection], None]] = [
+    # 1–3: geçiş klibi ve kapıda bekleme süresi (M1.10)
+    "ALTER TABLE events ADD COLUMN video_path VARCHAR",
+    "ALTER TABLE events ADD COLUMN motion_at DATETIME",
+    "ALTER TABLE events ADD COLUMN opened_at DATETIME",
+]
 
 
 def version(conn: Connection) -> int:

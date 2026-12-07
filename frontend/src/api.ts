@@ -23,6 +23,11 @@ export interface EventItem {
   snapshot_path: string | null;
   crop_path: string | null;
   relay_ok: boolean | null;
+  video_path?: string | null;
+  motion_at?: string | null;
+  opened_at?: string | null;
+  recognize_s?: number | null;   // ilk hareketten karara (sn)
+  wait_s?: number | null;        // ilk hareketten bariyerin açılmasına (sn): kapıda bekleme
   resolved: boolean;
   note: string;
 }
@@ -60,6 +65,10 @@ export interface GateCfg {
 }
 
 export interface CameraTest { ok: boolean; error?: string; width?: number; height?: number; image?: string | null }
+
+export interface VideoCfg { enabled: boolean; width: number; fps: number; pre_s: number; post_s: number; max_s: number }
+
+export const fmtSecs = (s: number | null | undefined) => (s == null ? "" : `${s.toFixed(1)} sn`);
 
 export interface DecisionCfg {
   t_high: number; t_low: number; guest_t_high: number | null; margin_min: number; min_matching_chars: number;
