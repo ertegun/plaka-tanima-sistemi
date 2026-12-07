@@ -1,5 +1,5 @@
 import {
-  Alert, Backdrop, Box, Button, Card, CardContent, CardHeader, Chip, CircularProgress, Grid, Stack, Table, TableBody,
+  Alert, Backdrop, Box, Button, Card, CardContent, CardHeader, Chip, CircularProgress, Grid, Stack, Table, TableBody, TextField,
   TableCell, TableHead, TableRow, Typography,
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +23,7 @@ export default function Maintenance() {
   const toast = useToast();
   const [info, setInfo] = useState<Info | null>(null);
   const [backups, setBackups] = useState<Backup[]>([]);
+  const [since, setSince] = useState("");
   const [busy, setBusy] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [showLog, setShowLog] = useState(false);
@@ -150,6 +151,22 @@ export default function Maintenance() {
                 {!backups.length && <TableRow><TableCell colSpan={4}>Henüz yedek yok</TableCell></TableRow>}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+      </Grid>
+
+      <Grid size={{ xs: 12, md: 6 }}>
+        <Card sx={{ height: "100%" }}>
+          <CardHeader title="Eğitim verisi" subheader="Plaka kesitleri, olay fotoğrafları, okumalar ve etiketler tek zip (isim, daire, telefon içermez)" />
+          <CardContent sx={{ pt: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
+              <TextField size="small" type="date" label="Bu tarihten sonrası" value={since} onChange={(e) => setSince(e.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }} helperText="Boş: hepsi" />
+              <Button variant="contained" href={`/api/maintenance/training-export${since ? `?since=${since}` : ""}`}>İndir</Button>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Hazırlanması veri miktarına göre birkaç dakika sürebilir. Etiketsiz olayların fotoğrafları 30 gün sonra silinir.
+            </Typography>
           </CardContent>
         </Card>
       </Grid>

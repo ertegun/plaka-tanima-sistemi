@@ -350,8 +350,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M8.6 Etiket istatistikleri (toplam, gece/gündüz, kapı bazında) ✅ 2026-11-25
 
 #### M9 · Eğitim Hattı (offline)
-- [ ] M9.1 Etiketli plaka kırpıntılarını `fast-plate-ocr` eğitim formatında dışa aktarma
-- [ ] M9.2 Eğitim/doğrulama/test ayrımı (zaman ve araç bazlı sızıntısız)
+- [x] M9.1 Etiketli plaka kırpıntılarını `fast-plate-ocr` eğitim formatında dışa aktarma ✅ 2026-12-07 — sahada Bakım → Eğitim verisi → İndir (ya da `python -m app.tools.training_data export`) zip üretir (kesit + fotoğraf + okumalar + etiketler; isim/daire/telefon yok); geliştirme PC'sinde `import <zip>` → `data/training/<site>/`, `build` → `data/training/ocr/{train,val,test}.csv`. Doğru plaka: etiket (evet/düzeltme) ya da puanı ≥0,90 otomatik açılış (`--sadece-etiketli` ile hariç). Kesitlerdeki %15 kenar payı kırpılır (model kutunun kendisini görür).
+- [~] M9.2 Eğitim/doğrulama/test ayrımı (zaman ve araç bazlı sızıntısız) 🟨 araç bazlı yapıldı (plaka özetine göre %80/%10/%10, aynı araç tek kümede); zaman bazlı ayrım yok
 - [ ] M9.3 Türk plakaları için ince ayar (fine-tune) scripti (GPU'lu ayrı makinede çalışabilir)
 - [ ] M9.4 ONNX'e dışa aktarma ve model sürümü kaydı (`model_versions`)
 - [ ] M9.5 **Gölge değerlendirme:** yeni model canlı akışta paralel çalışır, karar vermez, metrikleri karşılaştırılır
@@ -461,7 +461,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 | F1 | M6 Web arayüzü | ✅ Tamamlandı | 2026-11-26 |
 | F1 | M7 Windows kurulumu | 🟨 Devam ediyor (sadece servis doğrulaması kaldı) | — |
 | F2 | M8 Admin oylama | 🟨 Devam ediyor | — |
-| F2 | M9 Eğitim hattı | ⬜ Başlamadı | — |
+| F2 | M9 Eğitim hattı | 🟨 Veri hattı hazır (M9.1, M9.2) | 2026-12-07 |
 | F3 | M10 Misafir kaydı | 🟨 Devam ediyor | — |
 | F3 | M11 Araç profili ve fotoğraf | ⬜ Başlamadı | — |
 | F4 | M12 Telegram botu | ⬜ Başlamadı | — |
@@ -515,3 +515,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-07 | 0.24 | M2.6: sahadaki gerçek hatalardan eşleştirme iyileştirmesi. `34KH924`→`34KH9247` (son karakter eksik) ve `77ADA919`→`72ADA919` (il kodunda 2↔7) artık otomatik açar; `ZL278`→`34BZL278` (sol taraf parlamada kayıp) reddedilmek yerine şüpheliye düşer; TR formatına oturmayan okumalar düzeltilir (`GASA349`→`64SA349`) ve eşleştirmede kullanılır. |
 | 2026-12-07 | 0.25 | M6.2: canlı ekran 1,5 sn'de bir fotoğraf yerine kesintisiz MJPEG akışı (~12 fps). Kameraya ek bağlantı açmaz, görüntü hattının okuduğu son kareyi gönderir. Servis durdurulurken açık akışlar en fazla 3 sn bekletir. Not: sahadaki kameraların ana akışı da 704×576; `subtype=0` çözünürlük kazandırmıyor. |
 | 2026-12-07 | 0.26 | M2.6/R1: il kodu **okunamamış** (plakanın solu kesik/parlamada kayıp, örn. `ZL278`→`34BZL278`) okumalarda il kodu kuralı engel olmaz (`R1_city_code_unread`); okunan kısım yine en az 5 birebir karakter (R1), aday farkı (R2) ve puan eşiğinden geçmeli. İl kodu **okunmuş ve farklıysa** (`35BZL278`) Şüpheli'ye düşer. `?` okunmamış değil tanınmamış sayılır. Gerekçe: 70 dairelik sıradan site; yanlış açma bedeli düşük, kapıda bekletme bedeli yüksek. |
+| 2026-12-07 | 0.27 | M9.1/M9.2: eğitim verisi taşıma — sahada Bakım sayfasından zip indirilir (isteğe bağlı başlangıç tarihi), geliştirme PC'sinde içe alınıp fast-plate-ocr biçiminde train/val/test CSV kurulur. Tekrar içe almak çoğaltmaz (olay kimliğine göre birleştirir). |

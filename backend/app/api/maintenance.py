@@ -21,6 +21,7 @@ from ..core.config import Settings
 from ..db.models import AuditLog, User
 from ..db.session import session_scope
 from ..tools.backup import backups_dir, list_backups, make_backup
+from ..tools.training_data import export as export_training
 from .deps import actor, require_admin
 
 router = APIRouter(prefix="/api/maintenance", tags=["maintenance"])
@@ -176,6 +177,23 @@ def backup_now(request: Request, user: User = Depends(require_admin)):
 @router.get("/backups/{name}/download")
 def backup_download(name: str, request: Request, _: User = Depends(require_admin)):
     return FileResponse(_backup(request, name) / "plaka.db", filename=f"plaka-{name}.db")
+
+
+@router.get("/training-export")
+def training_export(request: Request, since: str | None = None, user: User = Depends(require_admin)):
+    """Eğitim verisi (M9.1): plaka kesitleri, fotoğraflar, okumalar ve etiketler tek zip.
+    Kişisel bilgi (isim, daire, telefon) içermez. Geliştirme PC'sinde
+    `python -m app.tools.training_data import <zip>` ile alınır."""
+    try:
+        start = datetime.fromisoformat(since) if since else None
+    except ValueError:
+        raise HTTPException(400, "since: YYYY-AA-GG") from None
+    out = export_training(_s(request), start)
+    with session_scope() as db:
+        db.add(AuditLog(user=actor(user), action="training_export", target=out.name,
+                        detail={"since": since, "size": out.stat().st_size}))
+        db.commit()
+    return FileResponse(out, filename=out.name, media_type="application/zip")
 
 
 @router.post("/backups/{name}/restore")
