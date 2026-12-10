@@ -145,7 +145,7 @@ export default function Live() {
       <Card>
         <CardHeader title="Son geçişler" />
         <Box sx={{ maxHeight: 560, overflow: "auto" }}>
-          <EventTable items={feed} onOpen={setDetail} dense />
+          <EventTable items={feed} onOpen={setDetail} dense openedOnly />
         </Box>
       </Card>
 
