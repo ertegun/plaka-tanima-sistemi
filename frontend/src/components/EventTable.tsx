@@ -2,7 +2,10 @@ import { Table, TableBody, TableCell, TableHead, TableRow } from "@mui/material"
 import { DIRECTION_LABEL, fmtSecs, fmtTime, type EventItem } from "../api";
 import { DecisionChip, Owner, Plate, ReadText, Thumb } from "./common";
 
-export default function EventTable({ items, onOpen, dense }: { items: EventItem[]; onOpen: (id: number) => void; dense?: boolean }) {
+// Açılmayan (şüpheli/ret) kayıtta eşleşme önerisi "bu kişiye açıldı" gibi okunuyor; onlarda gizlenir.
+const shown = (e: EventItem) => e.decision !== "suspicious" && e.decision !== "denied";
+
+export default function EventTable({ items, onOpen, dense, openedOnly }: { items: EventItem[]; onOpen: (id: number) => void; dense?: boolean; openedOnly?: boolean }) {
   return (
     <Table size={dense ? "small" : "medium"} stickyHeader>
       <TableHead>
@@ -26,8 +29,8 @@ export default function EventTable({ items, onOpen, dense }: { items: EventItem[
             <TableCell>{e.gate_id}</TableCell>
             <TableCell>{DIRECTION_LABEL[e.direction] ?? e.direction}</TableCell>
             <TableCell><ReadText value={e.read_text} /></TableCell>
-            <TableCell><Plate value={e.candidate_plate} size="sm" /></TableCell>
-            <TableCell><Owner e={e} /></TableCell>
+            <TableCell>{(!openedOnly || shown(e)) && <Plate value={e.candidate_plate} size="sm" />}</TableCell>
+            <TableCell>{(!openedOnly || shown(e)) && <Owner e={e} />}</TableCell>
             <TableCell align="right">{e.score ? e.score.toFixed(2) : ""}</TableCell>
             <TableCell><DecisionChip value={e.decision} /></TableCell>
             <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{fmtSecs(e.wait_s)}</TableCell>
