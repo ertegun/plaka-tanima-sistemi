@@ -59,7 +59,7 @@ def test_export_import_build(tmp_path):
         assert json.loads(zf.read("manifest.json"))["counts"]["events"] == 5
         blob = b"".join(zf.read(n) for n in ("events.jsonl", "vehicles.csv", "manifest.json"))
     assert "images/2026/12/07/1_plate.jpg" in names and "images/2026/12/07/1_full.jpg" in names
-    assert "Gizli".encode() not in blob and b"5551234567" not in blob     # kişisel bilgi yok
+    assert b"Gizli" not in blob and b"5551234567" not in blob     # kişisel bilgi yok
 
     dev = Settings(data_dir=tmp_path / "dev", secret_key="t")
     r = td.import_zip(dev, z)
