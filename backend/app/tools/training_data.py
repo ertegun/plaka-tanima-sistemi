@@ -45,7 +45,7 @@ def exports_dir(s: Settings) -> Path:
 def _site_slug(s: Settings) -> str:
     try:
         name = json.loads((s.data_dir / "runtime.json").read_text(encoding="utf-8"))["site"]["name"]
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):  # dosya yok, bozuk ya da site.name eksik
         name = "saha"
     tr = str.maketrans("çğıöşüÇĞİÖŞÜ ", "cgiosuCGIOSU-")
     return re.sub(r"[^a-z0-9-]", "", name.translate(tr).lower()) or "saha"
