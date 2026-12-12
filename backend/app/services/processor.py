@@ -30,11 +30,18 @@ from ..db.models import (
 from ..db.session import session_scope
 from ..decision.engine import AUTO_OPEN, LOGGED, SUSPICIOUS, Context, Decision, decide
 from ..matching import Candidate, normalize
+from ..matching.matcher import similarity
 from ..relay.client import BaseRelay, make_relay
 from ..vision.types import PlateRead, VoteResult
 from .bus import bus
 
 log = logging.getLogger(__name__)
+
+# Bekleyen/park eden araç veya sabit bir nesne birkaç saniyede bir yeni olay üretiyordu (saha verisinde olayların ~1/3'ü).
+# Aynı kapıda bu süre içinde benzer okuma (≥ REPEAT_SIM) tekrar sayılır; pencere her tekrarda uzar. Aynı aday yetmez:
+# kayıtsız farklı araçların en yakın adayı çoğu zaman aynıdır.
+REPEAT_S = 60.0
+REPEAT_SIM = 0.6
 
 
 @dataclass
@@ -46,6 +53,7 @@ class GateState:
     lock: threading.Lock = field(default_factory=threading.Lock)
     camera_online: bool = False
     last_event_id: int | None = None
+    recent: tuple[float, str, float] | None = None   # son geçiş: (zaman, okuma, kayıtlı skor)
 
 
 def with_owner(s: Session, events: list[Event]) -> list[dict]:
@@ -116,7 +124,8 @@ class Processor:
     # ---------- ana akış ----------
     def process(self, gate_id: str, vote: VoteResult, reads: list[PlateRead] | None = None,
                 frame=None, crop=None, direction: str | None = None,
-                motion_ts: float | None = None) -> Event:
+                motion_ts: float | None = None, dedup: bool = False) -> Event | None:
+        """dedup=True (kamera hattı): açmayan ve öncekinden iyi olmayan tekrar okuma kaydedilmez, None döner."""
         gs = self.gates[gate_id]
         g = gs.cfg
         if direction is None:
@@ -131,6 +140,9 @@ class Processor:
                           last_open_ref=gs.last_open_ref, inside=self._inside(s), direction=direction)
             d = decide(vote, cands, self.settings.decision, ctx)
             self._guest_rules(d, direction)
+            if dedup and d.action != AUTO_OPEN and self._is_repeat(gs, vote.text, d.score, ctx.now):
+                return None
+            gs.recent = (ctx.now, vote.text, d.score)
 
             ev = Event(gate_id=g.id, direction=direction, read_text=vote.text, score=d.score,
                        decision=d.action, reasons=d.reasons, motion_at=_dt(motion_ts),
@@ -165,6 +177,15 @@ class Processor:
                  d.candidate.plate if d.candidate else "-")
         bus.publish("event", event_dict(ev))
         return ev
+
+    @staticmethod
+    def _is_repeat(gs: GateState, text: str, score: float, now: float) -> bool:
+        r = gs.recent
+        if not r or now - r[0] >= REPEAT_S or score > r[2] or similarity(text, r[1])[0] < REPEAT_SIM:
+            return False
+        gs.recent = (now, text, r[2])
+        log.info("[%s] %s → tekrar, kaydedilmedi (%.2f)", gs.cfg.id, text, score)
+        return True
 
     def _guest_rules(self, d: Decision, direction: str) -> None:
         c = d.candidate

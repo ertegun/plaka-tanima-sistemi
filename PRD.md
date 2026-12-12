@@ -263,8 +263,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M1.2 ROI tanımı ve substream üzerinde hareket algılama (tetikleyici) ✅ 2026-11-25 — 2026-12-02: ROI dışında kalan plaka okumaları (park halindeki araçlar) atılır — 2026-12-03: ROI çokgen olabilir (çapraz kamera, ataç yeri gibi alanlar dışarıda bırakılır); hareket de sadece çokgen içinde ölçülür
 - [x] M1.3 Plaka tespiti (ONNX), sadece tetik varken çalışır ✅ 2026-11-25 — fast-alpr ONNX, sentetik görüntüde ~33 ms (CPU)
 - [x] M1.4 OCR (ONNX), karakter bazlı güven skorları ✅ 2026-11-25
-- [~] M1.5 Plaka takibi (IoU/merkez), aynı araç için karelerin gruplanması 🟨 kapı başına tek araç varsayımıyla gruplama var; çoklu araç takibi yok
-- [x] M1.6 Çok kare oylaması (karakter konumu bazında ağırlıklı çoğunluk) ✅ 2026-11-25
+- [~] M1.5 Plaka takibi (IoU/merkez), aynı araç için karelerin gruplanması 🟨 kapı başına tek araç varsayımıyla gruplama var; çoklu araç takibi yok — 2026-12-12: aynı kapıda 60 sn içinde benzer okuma (≥0.6) açmıyor ve öncekinden iyi değilse yeni olay yazılmaz (saha verisinde olayların ~%32'si bekleyen/park eden araç tekrarıydı)
+- [x] M1.6 Çok kare oylaması (karakter konumu bazında ağırlıklı çoğunluk) ✅ 2026-11-25 — 2026-12-12: son `min_reads` okuma aynı ve güveni ≥0.95 ise burst erken biter; bulanıkta kareler zamana yayılarak sürer
 - [x] M1.7 Geçiş yönü tespiti (plaka kutusunun hareket yönü) ✅ 2026-11-25
 - [x] M1.8 Snapshot + plaka kırpıntısı kaydı ✅ 2026-11-25
 - [~] M1.9 Performans: boşta CPU < %5, 1 kamera RAM < 700 MB ölçümü 🟨 sentetik videoyla 1 kamera ~260 MB RAM ölçüldü; Windows'ta ve gerçek kamerayla ölçülecek
@@ -519,3 +519,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-07 | 0.27 | M9.1/M9.2: eğitim verisi taşıma — sahada Bakım sayfasından zip indirilir (isteğe bağlı başlangıç tarihi), geliştirme PC'sinde içe alınıp fast-plate-ocr biçiminde train/val/test CSV kurulur. Tekrar içe almak çoğaltmaz (olay kimliğine göre birleştirir). |
 | 2026-12-07 | 0.28 | M1.10: kapıda bekleme süresi (ilk hareketten bariyer açılışına, görevli şüpheliyi canlı ekrandan açsa da) her olaya kaydedilir; Geçmiş'te "Bekleme" sütunu. İsteğe bağlı düşük çözünürlüklü geçiş videosu (WebM, Ayarlar'dan aç/kapat, varsayılan kapalı); görüntülerle aynı saklama süresinde silinir. Şema: `events` tablosuna `video_path`, `motion_at`, `opened_at` (göç adımı 1–3). |
 | 2026-12-11 | 0.29 | M8.1: "Evet" bazen "okunan doğru" anlamında verilmişti. Etiketleme butonları netleştirildi ("Aday doğru", yeni "Okunan doğru" = okunanı düzeltme olarak kaydeder, kısayol O). Tek seferlik `python -m app.tools.label_reset --uygula`: son etiketi webden gelen "Hayır"lar ve okunan≠aday "Evet"ler yedek alınıp silinir, olaylar yeniden etiketlenir (saha kopyasında 114 olay). |
+| 2026-12-12 | 0.30 | Saha verisi (6.598 olay) incelendi. Kaçırmaların çoğu görüntü kaynaklı (D1 704×576, hareket bulanıklığı, aşırı pozlama); model değişimi bekletildi. M1.5: tekrar eden olaylar bastırılır (simülasyonda 2.082 olay, hiçbir otomatik açma etkilenmez). M1.6: net plakada erken karar; sahada önerilen kare sayısı 15, kare aralığı 0.15 sn (önceki 5 / 0). |

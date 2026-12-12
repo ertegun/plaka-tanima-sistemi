@@ -125,6 +125,8 @@ class GateWorker:
                 w = r.mean_conf * r.det_conf
                 if w > best_w:
                     best_w, best_frame, best_crop = w, frame, crop(frame, r.box)
+            if self._settled(reads, cam.min_reads):
+                break           # net plaka: beklemeden karar ver; bulanıksa kareler zamana yayılarak sürer
             time.sleep(cam.burst_interval_s)
         self.stats["bursts"] += 1
         if len(reads) < cam.min_reads:
@@ -136,14 +138,25 @@ class GateWorker:
         self.stats["events"] += 1
         try:
             ev = self.proc.process(self.cfg.id, v, reads, frame=best_frame, crop=best_crop,
-                                   motion_ts=self._motion_start)
-            if self.clip.active and self.clip.start_ts == self._motion_start:
+                                   motion_ts=self._motion_start, dedup=True)
+            if ev is None:
+                self.clip.cancel()
+            elif self.clip.active and self.clip.start_ts == self._motion_start:
                 self.clip.attach(ev.id)
         except Exception:
             log.exception("[%s] olay işlenemedi", self.cfg.id)
         self._motion_start = None
         # Aynı aracın ikinci kez tetiklemesini önlemek için hareketin sönmesini bekle
         self._settle()
+
+    EARLY_CONF = 0.95   # saha verisinde otomatik açılan okumaların medyan güveni ~0.999
+
+    @classmethod
+    def _settled(cls, reads: list[PlateRead], n: int) -> bool:
+        """Son n okuma aynı metin ve hepsi yüksek güvenli mi?"""
+        last = reads[-n:]
+        return len(reads) >= n and len({r.text for r in last}) == 1 \
+            and all(r.mean_conf >= cls.EARLY_CONF for r in last)
 
     def _settle(self, max_s: float = 6.0) -> None:
         end = time.time() + max_s
