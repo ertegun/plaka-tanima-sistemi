@@ -343,11 +343,11 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 ### FAZ 2 — Etiketleme ve Model Geliştirme
 
 #### M8 · Admin Oylama / Etiketleme (Web)
-- [x] M8.1 Etiketleme ekranı: olay kartı (snapshot + kırpıntı + okunan + aday) → **"Bu araç bu plaka mıydı?" Evet / Hayır / Düzelt** ✅ 2026-11-25
+- [x] M8.1 Etiketleme ekranı: olay kartı (snapshot + kırpıntı + okunan + aday) → **"Bu araç bu plaka mıydı?" Evet / Hayır / Düzelt** ✅ 2026-11-25 — 2026-12-11: butonlar "Aday doğru / Okunan doğru / Hayır / Düzelt" olarak netleştirildi
 - [~] M8.2 "Düzelt" ile doğru plakayı veya aracı seçme (otomatik tamamlama) 🟨 doğru plaka elle yazılıyor; otomatik tamamlama yok
 - [x] M8.3 Öncelikli kuyruk: şüpheliler, düşük güvenli otomatik açılmalar, reddedilenler ✅ 2026-11-25
 - [x] M8.4 Şüpheli kuyruğundaki görevli kararlarının otomatik etiket olarak kaydı ✅ 2026-11-25
-- [x] M8.5 Klavye kısayolları ile hızlı etiketleme ✅ 2026-11-25 — E / H kısayolları
+- [x] M8.5 Klavye kısayolları ile hızlı etiketleme ✅ 2026-11-25 — E / H kısayolları, O = okunan doğru (2026-12-11)
 - [x] M8.6 Etiket istatistikleri (toplam, gece/gündüz, kapı bazında) ✅ 2026-11-25
 
 #### M9 · Eğitim Hattı (offline)
@@ -518,3 +518,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-07 | 0.26 | M2.6/R1: il kodu **okunamamış** (plakanın solu kesik/parlamada kayıp, örn. `ZL278`→`34BZL278`) okumalarda il kodu kuralı engel olmaz (`R1_city_code_unread`); okunan kısım yine en az 5 birebir karakter (R1), aday farkı (R2) ve puan eşiğinden geçmeli. İl kodu **okunmuş ve farklıysa** (`35BZL278`) Şüpheli'ye düşer. `?` okunmamış değil tanınmamış sayılır. Gerekçe: 70 dairelik sıradan site; yanlış açma bedeli düşük, kapıda bekletme bedeli yüksek. |
 | 2026-12-07 | 0.27 | M9.1/M9.2: eğitim verisi taşıma — sahada Bakım sayfasından zip indirilir (isteğe bağlı başlangıç tarihi), geliştirme PC'sinde içe alınıp fast-plate-ocr biçiminde train/val/test CSV kurulur. Tekrar içe almak çoğaltmaz (olay kimliğine göre birleştirir). |
 | 2026-12-07 | 0.28 | M1.10: kapıda bekleme süresi (ilk hareketten bariyer açılışına, görevli şüpheliyi canlı ekrandan açsa da) her olaya kaydedilir; Geçmiş'te "Bekleme" sütunu. İsteğe bağlı düşük çözünürlüklü geçiş videosu (WebM, Ayarlar'dan aç/kapat, varsayılan kapalı); görüntülerle aynı saklama süresinde silinir. Şema: `events` tablosuna `video_path`, `motion_at`, `opened_at` (göç adımı 1–3). |
+| 2026-12-11 | 0.29 | M8.1: "Evet" bazen "okunan doğru" anlamında verilmişti. Etiketleme butonları netleştirildi ("Aday doğru", yeni "Okunan doğru" = okunanı düzeltme olarak kaydeder, kısayol O). Tek seferlik `python -m app.tools.label_reset --uygula`: son etiketi webden gelen "Hayır"lar ve okunan≠aday "Evet"ler yedek alınıp silinir, olaylar yeniden etiketlenir (saha kopyasında 114 olay). |

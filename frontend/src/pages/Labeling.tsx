@@ -9,7 +9,7 @@ import EventDetail from "../components/EventDetail";
 
 interface Stats { by_vote: Record<string, number>; labeled: number; events_with_read: number }
 
-/** M8: "Bu araç bu plaka mıydı?" — admin oylaması */
+/** M8: "Görseldeki plaka aday mı?" — admin oylaması. Evet = aday doğru; okunan doğruysa okunan düzeltme olarak kaydedilir. */
 export default function Labeling() {
   const [items, setItems] = useState<EventItem[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -32,12 +32,16 @@ export default function Labeling() {
     if (r) { setItems((x) => x.filter((e) => e.id !== id)); api<Stats>("/api/labels/stats").then(setStats).catch(() => {}); }
   }, [run]);
 
-  // Klavye: E = evet, H = hayır (ilk kart)
+  // Okunan doğru ama aday farklı: okunanı gerçek plaka olarak kaydet
+  const readOk = (e: EventItem) => !!e.read_text && e.read_text.length >= 5 && e.read_text !== e.candidate_plate;
+
+  // Klavye: E = aday doğru, O = okunan doğru, H = hayır (ilk kart)
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName === "INPUT" || !items.length || detail !== null) return;
       const first = items[0];
       if (e.key.toLowerCase() === "e" && first.candidate_plate) vote(first.id, "yes");
+      if (e.key.toLowerCase() === "o" && readOk(first)) vote(first.id, "fix", first.read_text);
       if (e.key.toLowerCase() === "h") vote(first.id, "no");
     };
     window.addEventListener("keydown", h);
@@ -62,8 +66,9 @@ export default function Labeling() {
         </Stack>
         <LinearProgress variant="determinate" value={pct} sx={{ mb: 1 }} />
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Her geçiş için "Bu araç bu plaka mıydı?" sorusunu yanıtlayın. Kısayollar: <b>E</b> evet, <b>H</b> hayır (ilk kart için).
-          Bu etiketler modelin Türk plakalarıyla yeniden eğitilmesinde ve eşiklerin ayarlanmasında kullanılır.
+          Görseldeki plakaya bakın: <b>Aday doğru</b> (E) görseldeki plaka adayla aynıysa; aday yanlış ama <b>Okunan doğru</b> (O)
+          ise onu seçin; ikisi de yanlışsa doğru plakayı yazıp <b>Düzelt</b>. <b>Hayır</b> (H) sadece plaka okunamıyorsa: gerçek plaka
+          bilinmediği için model eğitiminde kullanılamaz. Bu etiketler modelin Türk plakalarıyla eğitilmesinde ve eşiklerin ayarlanmasında kullanılır.
         </Typography>
 
         <Stack divider={<Divider />} spacing={1.5}>
@@ -83,7 +88,8 @@ export default function Labeling() {
                 </Stack>
               </Stack>
               <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", rowGap: 1 }}>
-                <Button variant="contained" color="success" disabled={!e.candidate_plate} onClick={() => vote(e.id, "yes")}>Evet</Button>
+                <Button variant="contained" color="success" disabled={!e.candidate_plate} onClick={() => vote(e.id, "yes")}>Aday doğru</Button>
+                <Button variant="contained" color="info" disabled={!readOk(e)} onClick={() => vote(e.id, "fix", e.read_text)}>Okunan doğru</Button>
                 <Button variant="contained" color="error" onClick={() => vote(e.id, "no")}>Hayır</Button>
                 <TextField size="small" placeholder="Doğru plaka" sx={{ width: 140 }} value={fix[e.id] ?? ""}
                   onChange={(x) => setFix((f) => ({ ...f, [e.id]: x.target.value.toUpperCase() }))}
