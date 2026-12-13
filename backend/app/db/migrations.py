@@ -21,6 +21,8 @@ MIGRATIONS: list[str | Callable[[Connection], None]] = [
     "ALTER TABLE events ADD COLUMN video_path VARCHAR",
     "ALTER TABLE events ADD COLUMN motion_at DATETIME",
     "ALTER TABLE events ADD COLUMN opened_at DATETIME",
+    # 4: video kaldırıldı, yerine geçişteki kareler (video_path sütunu artık kullanılmıyor)
+    "ALTER TABLE events ADD COLUMN frames JSON",
 ]
 
 

@@ -23,15 +23,18 @@ export interface EventItem {
   snapshot_path: string | null;
   crop_path: string | null;
   relay_ok: boolean | null;
-  video_path?: string | null;
+  frames?: PassFrame[] | null;   // geçişte modele verilen kareler
   motion_at?: string | null;
   opened_at?: string | null;
+  first_plate_s?: number | null; // ilk hareketten plakanın ilk görüldüğü kareye (sn)
   recognize_s?: number | null;   // ilk hareketten karara (sn)
   wait_s?: number | null;        // ilk hareketten bariyerin açılmasına (sn): kapıda bekleme
   resolved: boolean;
   note: string;
 }
 
+/** Geçişte modele verilen bir kare. t: ilk hareketten sn; text yoksa bu karede plaka bulunamadı. */
+export interface PassFrame { path: string; t: number; text?: string; conf?: number; box?: number[]; best?: boolean }
 export interface FrameRead { id: number; frame_idx: number; text: string; char_confs: number[]; box: number[] | null }
 export interface Label { id: number; event_id: number; vote: "yes" | "no" | "fix"; true_plate: string | null; source: string; ts: string }
 
@@ -65,8 +68,6 @@ export interface GateCfg {
 }
 
 export interface CameraTest { ok: boolean; error?: string; width?: number; height?: number; image?: string | null }
-
-export interface VideoCfg { enabled: boolean; width: number; fps: number; pre_s: number; post_s: number; max_s: number }
 
 export const fmtSecs = (s: number | null | undefined) => (s == null ? "" : `${s.toFixed(1)} sn`);
 

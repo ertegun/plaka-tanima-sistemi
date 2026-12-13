@@ -122,5 +122,4 @@ def image(path: str, request: Request, _: User = Depends(current_user)):
     f = (root / path).resolve()
     if root not in f.parents or not f.is_file():
         raise HTTPException(404)
-    media = {".webm": "video/webm", ".mp4": "video/mp4"}.get(f.suffix.lower(), "image/jpeg")
-    return FileResponse(f, media_type=media)
+    return FileResponse(f, media_type="image/jpeg")
