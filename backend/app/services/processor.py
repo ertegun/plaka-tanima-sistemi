@@ -5,7 +5,6 @@ Kamera hattı, simülasyon ucu ve görsel yükleme aynı yolu kullanır.
 from __future__ import annotations
 
 import logging
-import shutil
 import threading
 import time
 from dataclasses import dataclass, field
@@ -78,8 +77,11 @@ def _secs(a: datetime | None, b: datetime | None) -> float | None:
 
 
 def timing(e: Event) -> dict:
-    """Kapıda geçen süreler (sn): ilk hareketten karara (tanıma) ve bariyerin açılmasına (bekleme)."""
-    return {"recognize_s": _secs(e.motion_at, e.ts), "wait_s": _secs(e.motion_at, e.opened_at)}
+    """Kapıda geçen süreler (sn): ilk hareketten plakanın ilk görüldüğü kareye, karara (tanıma) ve bariyerin
+    açılmasına (bekleme)."""
+    seen = next((f["t"] for f in e.frames or [] if f.get("text")), None) if e.motion_at else None
+    return {"first_plate_s": seen, "recognize_s": _secs(e.motion_at, e.ts),
+            "wait_s": _secs(e.motion_at, e.opened_at)}
 
 
 def _dt(ts: float | None) -> datetime | None:
@@ -124,8 +126,10 @@ class Processor:
     # ---------- ana akış ----------
     def process(self, gate_id: str, vote: VoteResult, reads: list[PlateRead] | None = None,
                 frame=None, crop=None, direction: str | None = None,
-                motion_ts: float | None = None, dedup: bool = False) -> Event | None:
-        """dedup=True (kamera hattı): açmayan ve öncekinden iyi olmayan tekrar okuma kaydedilmez, None döner."""
+                motion_ts: float | None = None, dedup: bool = False,
+                frames: list[dict] | None = None) -> Event | None:
+        """dedup=True (kamera hattı): açmayan ve öncekinden iyi olmayan tekrar okuma kaydedilmez, None döner.
+        frames: bu geçişte modele verilen kareler (pipeline.keep_frame), olay detayında peş peşe oynatılır."""
         gs = self.gates[gate_id]
         g = gs.cfg
         if direction is None:
@@ -159,6 +163,8 @@ class Processor:
                 s.add(FrameRead(event_id=ev.id, frame_idx=r.frame_idx, text=r.text,
                                 char_confs=r.char_confs, box=list(r.box) if r.box else None))
             ev.snapshot_path, ev.crop_path = self._save_images(ev, frame, crop)
+            if frames:
+                ev.frames = self._save_frames(ev, frames, motion_ts)
 
             if d.action == AUTO_OPEN:
                 res = gs.relay.open(g.relay.pulse_ms)
@@ -238,27 +244,27 @@ class Processor:
                 out.append(None)
         return out[0], out[1]
 
-    def finish_pass(self, event_id: int, clip: Path | None, opened_ts: float | None) -> None:
-        """Geçiş bitti (M1.10): klibi olayın gün klasörüne taşı. Görevli kapıyı olaydan değil canlı ekrandan
-        açtıysa açılış zamanı da buradan yazılır (bekleme süresi)."""
+    def _save_frames(self, ev: Event, frames: list[dict], motion_ts: float | None) -> list[dict]:
+        """Kareleri {olay}_fNN.jpg olarak yazar (saklama süresinde olayın diğer görüntüleriyle silinir).
+        t: ilk hareketten (yoksa ilk kareden) geçen sn."""
+        day = Path(ev.ts.strftime("%Y/%m/%d"))
+        (self.settings.images_dir / day).mkdir(parents=True, exist_ok=True)
+        t0 = motion_ts or frames[0]["ts"]
+        out = []
+        for i, f in enumerate(frames):
+            rel = day / f"{ev.id}_f{i:02d}.jpg"
+            (self.settings.images_dir / rel).write_bytes(f["jpg"])
+            out.append({"path": rel.as_posix(), "t": round(f["ts"] - t0, 2),
+                        **{k: f[k] for k in ("text", "conf", "box", "best") if k in f}})
+        return out
+
+    def finish_pass(self, event_id: int, opened_ts: float) -> None:
+        """Görevli kapıyı olaydan değil canlı ekrandan açtıysa açılış zamanı olaya yazılır (bekleme süresi)."""
         with session_scope() as s:
             ev = s.get(Event, event_id)
-            if ev is None:
-                if clip:
-                    clip.unlink(missing_ok=True)
+            if ev is None or ev.opened_at is not None:
                 return
-            if clip and clip.exists() and clip.stat().st_size > 0:
-                rel = Path(ev.ts.strftime("%Y/%m/%d")) / f"{ev.id}_clip{clip.suffix}"
-                dest = self.settings.images_dir / rel
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(clip, dest)
-                ev.video_path = rel.as_posix()
-            elif clip:
-                clip.unlink(missing_ok=True)
-            if ev.opened_at is None and opened_ts:
-                ev.opened_at = _dt(opened_ts)
-            if not (ev.video_path or ev.opened_at):
-                return
+            ev.opened_at = _dt(opened_ts)
             s.add(ev)
             s.commit()
             s.refresh(ev)
