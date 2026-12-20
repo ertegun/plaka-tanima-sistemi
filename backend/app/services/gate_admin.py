@@ -72,8 +72,11 @@ def validate_gate(cfg: GateCfg) -> None:
     if url.startswith("usb-hid"):
         if not re.fullmatch(r"usb-hid(:[1-8])?", url):
             raise ValueError("USB röle adresi 'usb-hid' veya 'usb-hid:<kanal 1–8>' olmalı")
+    elif url.startswith("rs232"):
+        if not re.fullmatch(r"rs232:(com\d+|/dev/[\w/.-]+):[1-3]", url):
+            raise ValueError("RS232 röle adresi 'rs232:<port>:<kanal 1–3>' olmalı (ör. rs232:COM3:1)")
     elif url and url != "mock" and not url.startswith(("http://", "https://")):
-        raise ValueError("Röle adresi http://, 'usb-hid[:kanal]' veya 'mock' olmalı")
+        raise ValueError("Röle adresi http://, 'usb-hid[:kanal]', 'rs232:<port>:<kanal>' veya 'mock' olmalı")
 
 
 class GateManager:
