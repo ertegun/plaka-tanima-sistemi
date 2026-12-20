@@ -8,6 +8,7 @@ import ManualIcon from "@mui/icons-material/LockOpen";
 import CarIcon from "@mui/icons-material/DirectionsCar";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import GuestIcon from "@mui/icons-material/PersonAddAlt1";
+import BlockIcon from "@mui/icons-material/Block";
 import LabelIcon from "@mui/icons-material/FactCheck";
 import SettingsIcon from "@mui/icons-material/Settings";
 import MaintenanceIcon from "@mui/icons-material/SystemUpdateAlt";
@@ -26,6 +27,7 @@ import ManualOpens from "./pages/ManualOpens";
 import Vehicles from "./pages/Vehicles";
 import Units from "./pages/Units";
 import Guests from "./pages/Guests";
+import Blacklist from "./pages/Blacklist";
 import Labeling from "./pages/Labeling";
 import Settings from "./pages/Settings";
 import TestPage from "./pages/TestPage";
@@ -44,6 +46,7 @@ const NAV: NavItem[] = [
   { path: "/araclar", label: "Araçlar", admin: true, icon: <CarIcon />, el: <Vehicles /> },
   { path: "/daireler", label: "Daireler", admin: true, icon: <ApartmentIcon />, el: <Units /> },
   { path: "/misafirler", label: "Misafirler", admin: true, icon: <GuestIcon />, el: <Guests /> },
+  { path: "/kara-liste", label: "Kara Liste", admin: true, icon: <BlockIcon />, el: <Blacklist /> },
   { path: "/etiketle", label: "Etiketleme", icon: <LabelIcon />, admin: true, el: <Labeling /> },
   { path: "/bakim", label: "Güncelleme ve Yedek", icon: <MaintenanceIcon />, admin: true, el: <Maintenance /> },
   { path: "/ayarlar", label: "Ayarlar", icon: <SettingsIcon />, admin: true, el: <Settings /> },

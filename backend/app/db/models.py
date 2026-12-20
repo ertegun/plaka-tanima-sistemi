@@ -69,6 +69,16 @@ class GuestPass(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow)
 
 
+class Blacklist(SQLModel, table=True):
+    """Kara liste: bu plakaya kapı hiç açılmaz, canlı ekranda sesli uyarı verilir."""
+    __tablename__ = "blacklist"
+    id: int | None = Field(default=None, primary_key=True)
+    plate: str = Field(index=True, unique=True)   # normalize edilmiş
+    note: str = ""                       # neden (görevliye gösterilir)
+    created_by: int | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+
+
 class Event(SQLModel, table=True):
     __tablename__ = "events"
     id: int | None = Field(default=None, primary_key=True)

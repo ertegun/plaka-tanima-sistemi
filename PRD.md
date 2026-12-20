@@ -291,6 +291,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M3.5 Kapı bazında ayarlar: çıkışta aç / sadece kaydet ✅ 2026-11-25
 - [x] M3.6 Araç bazında tolerans override ✅ 2026-11-25
 - [x] M3.7 Karar gerekçesinin JSON olarak kaydı ✅ 2026-11-25
+- [x] M3.8 Kara liste (MasterPTS'ten): kara listedeki plakaya kapı hiç açılmaz (`blacklist` kuralı her kuralın üstünde, aynı plakanın araç/misafir kaydı yok sayılır). Puan `T_low`'u geçerse canlı ekranda kırmızı uyarı + sesli bip. Kayıtlı bir araçla belirsizse (R2) şüpheliye düşer. Yönetim: **Kara Liste** sayfası, `/api/blacklist`. Yeni tablo `blacklist` (göç adımı gerekmez). ✅ 2026-12-21
+- [x] M3.9 Ters yönde açmama (MasterPTS "TersYonKapiAcma"): kapı ayarında `block_wrong_way` (varsayılan kapalı). Giriş/çıkış kapısında plaka küçülüyorsa (araç kameradan uzaklaşıyor) açılmaz ve kuyruğa düşmez, sadece kaydedilir; içeride/dışarıda durumu değişmez. Yön her olayın gerekçesine `motion` olarak yazılır; anahtarı açmadan önce sahadaki olaylarda doğruluğu kontrol edilmeli. ✅ 2026-12-21
 
 **Kabul:** Kayıtlı test olaylarının tekrar oynatılmasıyla (replay) yanlış otomatik açma = 0; şüpheli oranı raporlanıyor.
 
@@ -524,3 +526,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-12 | 0.30 | Saha verisi (6.598 olay) incelendi. Kaçırmaların çoğu görüntü kaynaklı (D1 704×576, hareket bulanıklığı, aşırı pozlama); model değişimi bekletildi. M1.5: tekrar eden olaylar bastırılır (simülasyonda 2.082 olay, hiçbir otomatik açma etkilenmez). M1.6: net plakada erken karar; sahada önerilen kare sayısı 15, kare aralığı 0.15 sn (önceki 5 / 0). |
 | 2026-12-13 | 0.31 | M1.10: saha verisinde "tanıma" süresi olayların %10'unda 10 sn'yi aşıyordu; ölçüm ilk hareketten başladığı için aracın yaklaşması ve plakasız denemeler de süreye giriyordu (video kapalıydı, sebep video değildi). Geçiş videosu (WebM, Ayarlar kartı, `/api/settings/video`) kaldırıldı; yerine plaka okumada kullanılan kareler olaya kaydedilip olay detayında peş peşe oynatılır, kararı veren kare işaretlenir. Yeni süre: ilk hareketten plakanın ilk görüldüğü kareye (`first_plate_s`). Şema: `events.frames` (göç adımı 4); `video_path` sütunu artık kullanılmıyor. |
 | 2026-12-20 | 0.32 | M4.8: MasterPTS (sahadan alınan kopya) decompile edildi. Bariyer komutu: RS232 9600 8N1, röle numarası ASCII `1`/`2`/`3`. Yeni röle tipi `rs232:<port>:<röle>`; ayar ekranında seçilir. MasterPTS'in plaka motoru SimpleLPR 2 (2017, klasik görüntü işleme). |
+| 2026-12-21 | 0.33 | M3.8 kara liste (asla açmaz, canlı ekranda sesli uyarı) ve M3.9 ters yönde açmama (kapı başına anahtar, varsayılan kapalı) — MasterPTS'in bizde olmayan iki özelliği. Olay gerekçesine aracın hareket yönü (`motion`) eklendi. |

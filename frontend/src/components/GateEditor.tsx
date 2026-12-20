@@ -10,7 +10,7 @@ import { useRun } from "../context";
 import RoiEditor, { rectRoi } from "./RoiEditor";
 
 export const emptyGate = (): GateCfg => ({
-  id: "", name: "", direction: "entry", open_on_exit: false, enabled: true,
+  id: "", name: "", direction: "entry", open_on_exit: false, block_wrong_way: false, enabled: true,
   camera: { sub_url: "", main_url: "", roi: rectRoi(0.15, 0.35, 0.85, 0.95), motion_threshold: 0.012, burst_frames: 12, burst_interval_s: 0.1, min_reads: 3 },
   relay: { url: "mock", token: "", pulse_ms: 700, timeout_s: 2 },
 });
@@ -121,6 +121,10 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                 {g.direction !== "entry" && (
                   <Grid size={12}><FormControlLabel control={<Switch checked={g.open_on_exit} onChange={(e) => setG({ ...g, open_on_exit: e.target.checked })} />}
                     label="Çıkışta bariyeri aç (kapalıysa sadece kaydedilir)" /></Grid>
+                )}
+                {g.direction !== "both" && (
+                  <Grid size={12}><FormControlLabel control={<Switch checked={!!g.block_wrong_way} onChange={(e) => setG({ ...g, block_wrong_way: e.target.checked })} />}
+                    label="Ters yöndeki araca açma (kameradan uzaklaşan araç sadece kaydedilir)" /></Grid>
                 )}
               </Grid>
 

@@ -45,7 +45,7 @@ class Decision:
 
 def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx: Context) -> Decision:
     reasons: dict = {"read": vote.text, "consistency": vote.consistency, "n_reads": vote.n_reads,
-                     "valid_tr_format": is_valid_tr(vote.text), "rules": []}
+                     "valid_tr_format": is_valid_tr(vote.text), "motion": vote.direction, "rules": []}
 
     # TR formatına göre düzeltme: "GASA349" → "64SA349". Format bilgisi, rakam yerindeki
     # harfin yanlış okunduğunu kesinleştirdiği için düzeltme maliyetinin yarısı sayılır.
@@ -55,7 +55,9 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
         reasons["read_tr"] = corr.text
         variants.append((corr.text, TR_FIX_COST_FACTOR * corr.cost))
 
-    pool = list(candidates)
+    # Kara listedeki plakanın araç/misafir kaydı da varsa yok sayılır: kara liste kazanır
+    banned = {c.plate for c in candidates if c.kind == "blacklist"}
+    pool = [c for c in candidates if c.kind == "blacklist" or c.plate not in banned]
     # Anti-passback: girişte zaten içerideki araç aday olamaz
     if cfg.anti_passback and ctx.direction == "entry":
         excluded = [c.plate for c in pool if c.vehicle_id in ctx.inside]
@@ -109,10 +111,12 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
             demote("R1_city_code")
     # R2 — iki aday birbirine çok yakınsa (aynı plakanın tekrar kayıtları hariç)
     rival = next((m for m in top[1:] if m.candidate.plate != best.candidate.plate), None)
+    ambiguous = False
     if rival is not None:
         margin = best.similarity - rival.similarity
         reasons["margin"] = round(margin, 4)
         if margin < cfg.margin_min:
+            ambiguous = True
             demote("R2_margin", rival=rival.candidate.plate, margin=round(margin, 4))
     # R3 — davranış/görünüm sinyalleri tek başına açamaz: şu an puana dahil değiller.
     # R4/R5 — süresi geçmiş misafir ve pasif araçlar aday listesine hiç alınmaz (servis katmanı).
@@ -122,11 +126,26 @@ def decide(vote: VoteResult, candidates: list[Candidate], cfg: DecisionCfg, ctx:
         reasons["rules"].append({"rule": "exit_log_only"})
         action = LOGGED
 
+    # Ters yön: kamera geçişte plakanın önden yaklaştığını görür; plaka küçülüyorsa araç kameradan
+    # uzaklaşıyordur (ör. çıkan araç giriş kamerasının önünden geçiyor). Açılmaz, kuyruğa da düşmez.
+    if ctx.gate.block_wrong_way and ctx.gate.direction != "both" and vote.direction == "leave" \
+            and action in (AUTO_OPEN, SUSPICIOUS):
+        reasons["rules"].append({"rule": "wrong_way"})
+        action = LOGGED
+
     # R6 — cooldown: aynı kapıda kısa süre içinde ikinci açma
     if action == AUTO_OPEN and ctx.last_open_ts is not None \
             and ctx.now - ctx.last_open_ts < cfg.cooldown_s:
         same = ctx.last_open_ref == (best.candidate.kind, best.candidate.ref_id)
         reasons["rules"].append({"rule": "R6_cooldown", "same_vehicle": same})
         action = LOGGED if same else SUSPICIOUS
+
+    # Kara liste her kuralın üstünde: en iyi aday kara listedeyse asla açılmaz. Puan şüpheli eşiğini
+    # geçiyorsa okuma o plakaya ait sayılır ve canlı ekranda alarm verilir. Kayıtlı bir araç da
+    # aynı yakınlıktaysa (R2) okuma belirsizdir: görevli karar versin diye şüpheliye düşer.
+    if best.candidate.kind == "blacklist":
+        reasons["rules"].append({"rule": "blacklist", "alarm": score >= cfg.t_low,
+                                 "note": best.candidate.meta.get("note", "")})
+        action = SUSPICIOUS if ambiguous and rival.candidate.kind != "blacklist" else DENIED
 
     return Decision(action, round(score, 4), best, reasons, top)

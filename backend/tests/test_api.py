@@ -179,3 +179,17 @@ def test_live_mjpeg_streams_frames(client, monkeypatch):
         assert client.get("/api/gates/cikis/live.mjpg").status_code == 503
     finally:
         del client.app_ref.state.workers["giris"]
+
+
+def test_blacklist(client):
+    c = client
+    c.post("/api/vehicles", json={"plate": "34ABC123"})
+    b = c.post("/api/blacklist", json={"plate": "34 abc 123", "note": "aidat"}).json()
+    assert b["plate"] == "34ABC123"
+    assert c.post("/api/blacklist", json={"plate": "34ABC123"}).status_code == 409
+    relay = c.app_ref.state.processor.gates["giris"].relay
+    ev = _sim(c, "34ABC123")
+    assert ev["decision"] == "denied" and not relay.calls
+    assert c.get("/api/events?limit=1").json()["items"][0]["owner_name"] == "KARA LİSTE · aidat"
+    assert c.delete(f"/api/blacklist/{b['id']}").json()["ok"]
+    assert _sim(c, "34ABC123")["decision"] == "auto_open"
