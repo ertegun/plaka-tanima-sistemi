@@ -326,8 +326,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M6.9 Manuel bariyer açma raporu: fotoğraf, saat, kapı, kullanıcı; kapı/tarih filtresi ✅ 2026-11-30
 - [x] M6.5 Daire ve araç yönetimi ekranları ✅ 2026-11-25
 - [x] M6.6 Olay geçmişi ve filtreleme ✅ 2026-11-25 — 2026-12-03: olay tablolarında (canlı, geçmiş, etiketleme, manuel açma, olay detayı) ve araç listesinde eşleşen aracın sahibi ve dairesi ayrı sütunda; olay detayında listedeki önceki/sonraki olaya buton ve ←/→ tuşlarıyla geçiş
-- [x] M6.7 Ayarlar: kapılar, kamera URL'leri, röle, eşikler, ROI çizimi ✅ 2026-11-26 — kapı ekle/düzenle/sil, "Kamerayı dene", görüntü üzerinde fareyle ROI çizimi (2026-12-03: çokgen — köşe ekle/taşı/sil); değişiklik servis yeniden başlatılmadan uygulanır, data/runtime.json'a yazılır
-- [x] M6.8 Sistem durumu: kamera/röle sağlığı, CPU/RAM, model sürümü ✅ 2026-11-25
+- [x] M6.7 Ayarlar: kapılar, kamera URL'leri, röle, eşikler, ROI çizimi ✅ 2026-11-26 — kapı ekle/düzenle/sil, "Kamerayı dene", görüntü üzerinde fareyle ROI çizimi (2026-12-03: çokgen — köşe ekle/taşı/sil); değişiklik servis yeniden başlatılmadan uygulanır, data/runtime.json'a yazılır; 2026-12-21: ayarlar sekmeli (Karar kuralları / Kapılar / Kullanıcılar / Sistem), her kuralın altında açıklama
+- [x] M6.8 Sistem durumu: kamera/röle sağlığı, CPU/RAM, model sürümü ✅ 2026-11-25 — 2026-12-21: CPU/bellek çubukları (tüm bilgisayar ve uygulama), sekme açıkken 5 sn'de bir yenilenir
 
 #### M7 · Windows Kurulumu
 - [x] M7.1 Kurulum scripti (venv, bağımlılıklar, modellerin indirilmesi; offline paket opsiyonu) ✅ 2026-11-25 — gerçek Windows'ta kuruldu, arayüz 8585'te açıldı; resim yükleme, eşleştirme ve karar logları kullanıcı tarafından doğrulandı
@@ -527,3 +527,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-13 | 0.31 | M1.10: saha verisinde "tanıma" süresi olayların %10'unda 10 sn'yi aşıyordu; ölçüm ilk hareketten başladığı için aracın yaklaşması ve plakasız denemeler de süreye giriyordu (video kapalıydı, sebep video değildi). Geçiş videosu (WebM, Ayarlar kartı, `/api/settings/video`) kaldırıldı; yerine plaka okumada kullanılan kareler olaya kaydedilip olay detayında peş peşe oynatılır, kararı veren kare işaretlenir. Yeni süre: ilk hareketten plakanın ilk görüldüğü kareye (`first_plate_s`). Şema: `events.frames` (göç adımı 4); `video_path` sütunu artık kullanılmıyor. |
 | 2026-12-20 | 0.32 | M4.8: MasterPTS (sahadan alınan kopya) decompile edildi. Bariyer komutu: RS232 9600 8N1, röle numarası ASCII `1`/`2`/`3`. Yeni röle tipi `rs232:<port>:<röle>`; ayar ekranında seçilir. MasterPTS'in plaka motoru SimpleLPR 2 (2017, klasik görüntü işleme). |
 | 2026-12-21 | 0.33 | M3.8 kara liste (asla açmaz, canlı ekranda sesli uyarı) ve M3.9 ters yönde açmama (kapı başına anahtar, varsayılan kapalı) — MasterPTS'in bizde olmayan iki özelliği. Olay gerekçesine aracın hareket yönü (`motion`) eklendi. |
+| 2026-12-21 | 0.34 | M6.7/M6.8: Ayarlar ekranı sekmelere ayrıldı; karar kurallarına açıklamalar, Sistem sekmesine canlı CPU/bellek göstergesi eklendi. |
