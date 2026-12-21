@@ -85,6 +85,7 @@ export interface DecisionCfg {
 export interface SystemStatus {
   uptime_s: number; version: string; alpr: string; alpr_available: boolean; dev_mode: boolean;
   retention_days: number; rss_mb?: number; cpu_percent?: number;
+  proc_cpu_percent?: number; mem_percent?: number; mem_total_mb?: number;
 }
 
 export class ApiError extends Error {

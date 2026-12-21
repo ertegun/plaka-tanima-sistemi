@@ -34,7 +34,13 @@ def status(request: Request, _: User = Depends(current_user)):
         import psutil
         p = psutil.Process(os.getpid())
         info["rss_mb"] = round(p.memory_info().rss / 1e6, 1)
-        info["cpu_percent"] = psutil.cpu_percent(interval=None)
+        p.cpu_percent(None)
+        # interval=None ilk çağrıda hep 0 döner; kısa bir örnek al (uç nokta thread havuzunda çalışır)
+        info["cpu_percent"] = psutil.cpu_percent(interval=0.5)
+        info["proc_cpu_percent"] = round(p.cpu_percent(None) / (psutil.cpu_count() or 1), 1)
+        vm = psutil.virtual_memory()
+        info["mem_percent"] = vm.percent
+        info["mem_total_mb"] = round(vm.total / 1e6)
     except ImportError:
         pass
     return info
