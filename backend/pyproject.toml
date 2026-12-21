@@ -20,7 +20,7 @@ dependencies = [
 alpr = ["fast-alpr[onnx]>=0.3"]
 alpr-directml = ["fast-alpr[onnx-directml]>=0.3"]
 windows = ["pywin32>=306"]
-usb-relay = ["hidapi>=0.14"]  # dcttech USB HID röle (relay.url: usb-hid)
+usb-relay = ["hidapi>=0.14", "pyserial>=3.5"]  # USB HID röle (usb-hid) + RS232 röle kutusu (rs232:COMx:n)
 dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27"]
 
 [tool.pytest.ini_options]

@@ -1,9 +1,10 @@
 import {
-  Box, Button, Card, CardContent, CardHeader, Grid, Stack, Typography,
+  Alert, AlertTitle, Box, Button, Card, CardContent, CardHeader, Grid, Stack, Typography,
 } from "@mui/material";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import { useEffect, useState } from "react";
-import { api, type EventItem, type Gate } from "../api";
+import { api, blacklistAlarm, fmtTime, type EventItem, type Gate } from "../api";
+import { Plate } from "../components/common";
 import { useLive, useRun } from "../context";
 import { StatusChip } from "../components/common";
 import EventDetail from "../components/EventDetail";
@@ -66,6 +67,21 @@ function useMjpeg(url: string, onFrame: (b: Blob | null) => void) {
   }, [url]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** Kara liste uyarı sesi: üç kısa bip. Tarayıcı ses izni vermediyse sessizce geçer (uyarı kutusu yine görünür). */
+function alarmBeep() {
+  try {
+    const ctx = new AudioContext();
+    for (let i = 0; i < 3; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      const t = ctx.currentTime + i * 0.35;
+      g.gain.setValueAtTime(0.3, t); g.gain.setValueAtTime(0, t + 0.2);
+      o.start(t); o.stop(t + 0.2);
+    }
+    window.setTimeout(() => ctx.close(), 1500);
+  } catch { /* ses yok */ }
+}
+
 function CameraView({ gate }: { gate: Gate }) {
   const [src, setSrc] = useState<string | null>(null);
   useMjpeg(`/api/gates/${gate.id}/live.mjpg`, (b) => setSrc((old) => {
@@ -87,6 +103,7 @@ export default function Live() {
   const [feed, setFeed] = useState<EventItem[]>([]);
   const [detail, setDetail] = useState<number | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [alarms, setAlarms] = useState<EventItem[]>([]);
   const { subscribe } = useLive();
   const run = useRun();
 
@@ -109,18 +126,37 @@ export default function Live() {
   useEffect(() => {
     load().catch(() => {});
     const iv = window.setInterval(() => api<Gate[]>("/api/gates").then(setGates).catch(() => {}), 3000);
-    const unsub = subscribe((ev) =>
+    const unsub = subscribe((ev) => {
+      if (blacklistAlarm(ev)) setAlarms((a) => {
+        if (a.some((x) => x.id === ev.id)) return a;
+        alarmBeep();
+        return [ev, ...a];
+      });
       setFeed((f) => {
         const i = f.findIndex((x) => x.id === ev.id);
         if (i >= 0) { const c = [...f]; c[i] = ev; return c; }
         return [ev, ...f].slice(0, 50);
-      }),
-    );
+      });
+    });
     return () => { window.clearInterval(iv); unsub(); };
   }, [subscribe]);
 
   return (
     <Stack spacing={2}>
+      {alarms.map((a) => (
+        <Alert key={a.id} severity="error" variant="filled"
+          action={<Stack direction="row" spacing={1}>
+            <Button color="inherit" size="small" onClick={() => setDetail(a.id)}>Görüntü</Button>
+            <Button color="inherit" size="small" onClick={() => setAlarms((x) => x.filter((y) => y.id !== a.id))}>Kapat</Button>
+          </Stack>}>
+          <AlertTitle>KARA LİSTEDEKİ ARAÇ — bariyer açılmadı</AlertTitle>
+          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+            <Plate value={a.candidate_plate} size="sm" />
+            <span>{gates.find((g) => g.id === a.gate_id)?.name ?? a.gate_id} · {fmtTime(a.ts)}</span>
+            {a.owner_name && <span>{a.owner_name.replace(/^KARA LİSTE( · )?/, "")}</span>}
+          </Stack>
+        </Alert>
+      ))}
       {gates.length === 0 && <Card><CardContent><Typography color="text.secondary">Kapı tanımlı değil (config.yaml).</Typography></CardContent></Card>}
       <Grid container spacing={2}>
         {gates.map((g) => (

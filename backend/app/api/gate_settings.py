@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from ..core.config import GateCfg, RelayCfg
 from ..db.models import AuditLog, User
 from ..db.session import session_scope
-from ..relay.client import list_hid_relays, make_relay
+from ..relay.client import list_hid_relays, list_serial_ports, make_relay
 from ..services.gate_admin import probe_camera, validate_gate
 from .deps import actor, require_admin
 
@@ -97,7 +97,7 @@ async def camera_test(body: CameraTestIn, _: User = Depends(require_admin)):
 
 @router.get("/relay-devices")
 def relay_devices(_: User = Depends(require_admin)):
-    return {"usb_hid": list_hid_relays()}
+    return {"usb_hid": list_hid_relays(), "serial": list_serial_ports()}
 
 
 @router.post("/relay-test")

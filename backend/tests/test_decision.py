@@ -90,3 +90,27 @@ def test_neighbor_plate_does_not_block_clean_read():
     cands = CANDS + [Candidate("34ABC128", ref_id=9, vehicle_id=9)]
     d = decide(_vote("34ABC123", conf=0.9), cands, DecisionCfg(), ctx())
     assert d.action == AUTO_OPEN
+
+
+def test_blacklist_never_opens_and_wins_over_vehicle():
+    bl = [Candidate("34ABC123", kind="blacklist", ref_id=7, meta={"note": "borç"})]
+    d = decide(_vote("34ABC123"), CANDS + bl, DecisionCfg(), ctx())
+    assert d.action == DENIED and d.candidate.kind == "blacklist"
+    rule = next(r for r in d.reasons["rules"] if r["rule"] == "blacklist")
+    assert rule["alarm"] and rule["note"] == "borç"
+
+
+def test_blacklist_lookalike_of_resident_goes_to_guard():
+    bl = [Candidate("34ABC128", kind="blacklist", ref_id=7)]
+    d = decide(_vote("34ABC12?"), CANDS + bl, DecisionCfg(), ctx())
+    assert d.action in (SUSPICIOUS, DENIED) and d.action != AUTO_OPEN
+
+
+def test_wrong_way_blocks_only_when_enabled():
+    leaving = VoteResult(text="34ABC123", char_confs=[0.95] * 8, consistency=0.95, n_reads=8, direction="leave")
+    assert decide(leaving, CANDS, DecisionCfg(), ctx()).action == AUTO_OPEN
+    gate = GateCfg(id="g", name="G", block_wrong_way=True)
+    d = decide(leaving, CANDS, DecisionCfg(), Context(gate=gate, now=1000.0))
+    assert d.action == LOGGED and {"rule": "wrong_way"} in d.reasons["rules"]
+    approaching = VoteResult(text="34ABC123", char_confs=[0.95] * 8, consistency=0.95, n_reads=8, direction="approach")
+    assert decide(approaching, CANDS, DecisionCfg(), Context(gate=gate, now=1000.0)).action == AUTO_OPEN

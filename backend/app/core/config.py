@@ -39,6 +39,7 @@ class GateCfg(BaseModel):
     name: str
     direction: str = "entry"        # entry | exit | both
     open_on_exit: bool = False
+    block_wrong_way: bool = False   # kameradan uzaklaşan araca açma (MasterPTS "ters yön kapı açma")
     enabled: bool = True
     camera: CameraCfg = Field(default_factory=CameraCfg)
     relay: RelayCfg = Field(default_factory=RelayCfg)

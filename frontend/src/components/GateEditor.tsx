@@ -10,7 +10,7 @@ import { useRun } from "../context";
 import RoiEditor, { rectRoi } from "./RoiEditor";
 
 export const emptyGate = (): GateCfg => ({
-  id: "", name: "", direction: "entry", open_on_exit: false, enabled: true,
+  id: "", name: "", direction: "entry", open_on_exit: false, block_wrong_way: false, enabled: true,
   camera: { sub_url: "", main_url: "", roi: rectRoi(0.15, 0.35, 0.85, 0.95), motion_threshold: 0.012, burst_frames: 12, burst_interval_s: 0.1, min_reads: 3 },
   relay: { url: "mock", token: "", pulse_ms: 700, timeout_s: 2 },
 });
@@ -30,6 +30,7 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
   const [testing, setTesting] = useState(false);
   const [showToken, setShowToken] = useState(false);
   const [hidRelays, setHidRelays] = useState<{ name: string; channels: number }[] | null>(null);
+  const [serialPorts, setSerialPorts] = useState<{ device: string; name: string }[]>([]);
   const run = useRun();
 
   useEffect(() => {
@@ -37,8 +38,8 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
     setG(initial ? structuredClone(initial) : emptyGate());
     setCamMsg(null);
     setImage(null);
-    api<{ usb_hid: { name: string; channels: number }[] }>("/api/settings/relay-devices")
-      .then((r) => setHidRelays(r.usb_hid)).catch(() => setHidRelays([]));
+    api<{ usb_hid: { name: string; channels: number }[]; serial: { device: string; name: string }[] }>("/api/settings/relay-devices")
+      .then((r) => { setHidRelays(r.usb_hid); setSerialPorts(r.serial); }).catch(() => setHidRelays([]));
     // Çalışan kapıysa canlı kareyi ROI çerçevesi olmadan al
     if (initial) {
       fetch(`/api/gates/${initial.id}/snapshot.jpg?roi=false&t=${Date.now()}`, { credentials: "same-origin" })
@@ -51,10 +52,15 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
   const cam = (p: Partial<GateCfg["camera"]>) => setG((x) => ({ ...x, camera: { ...x.camera, ...p } }));
   const relay = (p: Partial<GateCfg["relay"]>) => setG((x) => ({ ...x, relay: { ...x.relay, ...p } }));
 
-  // Röle tipi adresten çıkarılır: "usb-hid[:kanal]" | "mock" | http://… (ESP)
-  const relayKind = g.relay.url.startsWith("usb-hid") ? "usb" : !g.relay.url || g.relay.url === "mock" ? "mock" : "esp";
+  // Röle tipi adresten çıkarılır: "usb-hid[:kanal]" | "rs232:<port>:<kanal>" | "mock" | http://… (ESP)
+  const relayKind = g.relay.url.startsWith("usb-hid") ? "usb" : g.relay.url.startsWith("rs232:") ? "rs232"
+    : !g.relay.url || g.relay.url === "mock" ? "mock" : "esp";
   const relayChannel = Number(g.relay.url.split(":")[1] ?? 1) || 1;
-  const setRelayKind = (k: string) => relay({ url: k === "usb" ? "usb-hid:1" : k === "mock" ? "mock" : "http://" });
+  const rs = g.relay.url.match(/^rs232:(.*):(\d)$/);
+  const rsPort = rs?.[1] ?? "", rsCh = rs?.[2] ?? "1";
+  const setRelayKind = (k: string) => relay({
+    url: k === "usb" ? "usb-hid:1" : k === "rs232" ? `rs232:${serialPorts[0]?.device ?? "COM3"}:1` : k === "mock" ? "mock" : "http://",
+  });
   const testRelay = () => run(async () => {
     const r = await api<{ ok: boolean; detail: string }>("/api/settings/relay-test", { json: g.relay });
     if (!r.ok) throw new Error(`Röle çalışmadı: ${r.detail}`);
@@ -116,6 +122,10 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                   <Grid size={12}><FormControlLabel control={<Switch checked={g.open_on_exit} onChange={(e) => setG({ ...g, open_on_exit: e.target.checked })} />}
                     label="Çıkışta bariyeri aç (kapalıysa sadece kaydedilir)" /></Grid>
                 )}
+                {g.direction !== "both" && (
+                  <Grid size={12}><FormControlLabel control={<Switch checked={!!g.block_wrong_way} onChange={(e) => setG({ ...g, block_wrong_way: e.target.checked })} />}
+                    label="Ters yöndeki araca açma (kameradan uzaklaşan araç sadece kaydedilir)" /></Grid>
+                )}
               </Grid>
 
               <Divider />
@@ -153,6 +163,7 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
               <Typography variant="subtitle2">Bariyer açma cihazı (röle)</Typography>
               <TextField size="small" select label="Cihaz" value={relayKind} onChange={(e) => setRelayKind(e.target.value)}>
                 <MenuItem value="usb">USB röle (HID, sürücüsüz)</MenuItem>
+                <MenuItem value="rs232">RS232 röle kutusu (eski MasterPTS kutusu)</MenuItem>
                 <MenuItem value="esp">ESP Wi-Fi röle (ağ üzerinden)</MenuItem>
                 <MenuItem value="mock">Yok — sahte röle (test)</MenuItem>
               </TextField>
@@ -165,6 +176,19 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                   {Array.from({ length: hidRelays?.[0]?.channels ?? 8 }, (_, i) => <MenuItem key={i + 1} value={i + 1}>Kanal {i + 1}</MenuItem>)}
                 </TextField>
               </>)}
+              {relayKind === "rs232" && (<>
+                {!serialPorts.length && <Alert severity="warning" sx={{ py: 0 }}>Seri port bulunamadı. USB-RS232 adaptörü takıp pencereyi yeniden açın.</Alert>}
+                <Stack direction="row" spacing={2}>
+                  <TextField size="small" select label="Port" value={rsPort} sx={{ flex: 1 }} onChange={(e) => relay({ url: `rs232:${e.target.value}:${rsCh}` })}>
+                    {[...new Set([rsPort, ...serialPorts.map((p) => p.device)])].filter(Boolean).map((d) => (
+                      <MenuItem key={d} value={d}>{serialPorts.find((p) => p.device === d)?.name ?? `${d} (takılı değil)`}</MenuItem>))}
+                  </TextField>
+                  <TextField size="small" select label="Röle" value={rsCh} sx={{ width: 120 }} onChange={(e) => relay({ url: `rs232:${rsPort}:${e.target.value}` })}>
+                    {["1", "2", "3"].map((c) => <MenuItem key={c} value={c}>Röle {c}</MenuItem>)}
+                  </TextField>
+                </Stack>
+                <Alert severity="info" sx={{ py: 0 }}>Kutu 9600 baud ile röle numarasını alır; darbe süresini kutu kendisi belirler. MasterPTS'te giriş kamerası Röle 1, çıkış Röle 2 idi.</Alert>
+              </>)}
               {relayKind === "esp" && (<>
                 <TextField size="small" label="ESP adresi" value={g.relay.url} onChange={(e) => relay({ url: e.target.value })} placeholder="http://192.168.1.60" />
                 <TextField size="small" label="Token" type={showToken ? "text" : "password"} value={g.relay.token} onChange={(e) => relay({ token: e.target.value })}
@@ -172,7 +196,7 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                   slotProps={{ input: { endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShowToken((s) => !s)}>{showToken ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}</IconButton></InputAdornment> } }} />
               </>)}
               <Grid container spacing={2}>
-                <Grid size={6}>{num("Darbe süresi", g.relay.pulse_ms, (v) => relay({ pulse_ms: v }), 50, "100–3000", "ms")}</Grid>
+                {relayKind !== "rs232" && <Grid size={6}>{num("Darbe süresi", g.relay.pulse_ms, (v) => relay({ pulse_ms: v }), 50, "100–3000", "ms")}</Grid>}
                 {relayKind === "esp" && <Grid size={6}>{num("Zaman aşımı", g.relay.timeout_s, (v) => relay({ timeout_s: v }), 0.5, undefined, "sn")}</Grid>}
               </Grid>
               <Button variant="outlined" size="small" sx={{ alignSelf: "flex-start" }} onClick={testRelay}>Röleyi dene (bariyer açılır)</Button>

@@ -16,6 +16,7 @@ from sqlmodel import Session, col, select
 from ..core.config import GateCfg, Settings
 from ..db.models import (
     AuditLog,
+    Blacklist,
     Event,
     FrameRead,
     GuestPass,
@@ -63,12 +64,17 @@ def with_owner(s: Session, events: list[Event]) -> list[dict]:
     g_unit = dict(s.exec(select(GuestPass.id, GuestPass.unit_id).where(col(GuestPass.id).in_(gids))).all()) if gids else {}
     uids = {u for u in [*v_unit.values(), *g_unit.values()] if u}
     units = {u.id: u for u in s.exec(select(Unit).where(col(Unit.id).in_(uids)))} if uids else {}
+    bids = {e.candidate_ref_id for e in events if e.candidate_kind == "blacklist" and e.candidate_ref_id}
+    b_note = dict(s.exec(select(Blacklist.id, Blacklist.note).where(col(Blacklist.id).in_(bids))).all()) if bids else {}
     out = []
     for e in events:
         uid = g_unit.get(e.candidate_ref_id) if e.candidate_kind == "guest" else v_unit.get(e.vehicle_id)
         u = units.get(uid)
+        owner = u.owner_name if u else ""
+        if e.candidate_kind == "blacklist":
+            owner = " · ".join(filter(None, ["KARA LİSTE", b_note.get(e.candidate_ref_id, "")]))
         out.append({**e.model_dump(mode="json"), "unit_label": f"{u.block} {u.number}".strip() if u else "",
-                    "owner_name": u.owner_name if u else "", **timing(e)})
+                    "owner_name": owner, **timing(e)})
     return out
 
 
@@ -107,6 +113,8 @@ class Processor:
         for v in s.exec(select(Vehicle).where(Vehicle.active == True)):
             out.append(Candidate(v.plate, kind="vehicle", ref_id=v.id, vehicle_id=v.id,
                                  t_high_override=v.t_high_override, meta={"unit_id": v.unit_id}))
+        for b in s.exec(select(Blacklist)):
+            out.append(Candidate(b.plate, kind="blacklist", ref_id=b.id, meta={"note": b.note}))
         for gp in s.exec(select(GuestPass).where(GuestPass.status.in_(["active", "inside"]))):
             if gp.valid_from and gp.valid_from > now:
                 continue
@@ -172,7 +180,8 @@ class Processor:
                 if not res.ok:
                     ev.reasons = {**ev.reasons, "relay_error": res.detail}
                 gs.last_open_ts, gs.last_open_ref = time.time(), (d.candidate.kind, d.candidate.ref_id)
-            if d.action in (AUTO_OPEN, LOGGED) and d.candidate:
+            wrong_way = any(r["rule"] == "wrong_way" for r in d.reasons["rules"])
+            if d.action in (AUTO_OPEN, LOGGED) and d.candidate and not wrong_way:
                 self._after_pass(s, d.candidate, direction)
             s.add(ev)
             s.commit()

@@ -151,6 +151,58 @@ class HidRelay(BaseRelay):
         return self.last_status
 
 
+class SerialRelay(BaseRelay):
+    """MasterPTS'in RS232 röle kutusu ("V1" kart, 3 röle). Adres: "rs232:<port>:<kanal>", ör. rs232:COM3:1.
+    Protokol MasterPTS'ten çözüldü (NsIODriver.OpenTheV1Door): 9600 8N1, kanal numarası tek ASCII
+    karakter ("1"–"3"). Kart cevap vermez; darbe süresini kart kendisi belirler (pulse_ms kullanılmaz)."""
+
+    def __init__(self, cfg: RelayCfg) -> None:
+        self.cfg = cfg
+        port, _, ch = cfg.url.strip()[len("rs232:"):].rpartition(":")
+        self.port, self.channel = port, int(ch)
+
+    def _write(self, data: bytes) -> None:
+        import serial  # opsiyonel bağımlılık (pyserial)
+        s = serial.Serial()
+        s.port, s.baudrate, s.timeout, s.write_timeout = self.port, 9600, 1, 1
+        s.dtr = s.rts = False               # .NET SerialPort varsayılanı gibi: hatları kaldırma
+        s.open()                            # her çağrıda aç: adaptör çıkarılıp takılırsa da çalışsın
+        try:
+            s.write(data)
+            s.flush()
+        finally:
+            s.close()
+
+    def open(self, pulse_ms: int | None = None) -> RelayResult:
+        t0 = time.perf_counter()
+        try:
+            self._write(str(self.channel).encode())
+        except (OSError, ValueError, ImportError) as e:   # SerialException OSError'dan türer
+            self.online = False
+            return RelayResult(ok=False, detail=f"RS232 röle ({self.port}): {e}")
+        self.online = True
+        return RelayResult(ok=True, detail=f"rs232 {self.port} kanal {self.channel}",
+                           latency_ms=round((time.perf_counter() - t0) * 1000, 1))
+
+    def status(self) -> dict | None:
+        # Kart cevap vermediği için sadece portun takılı olduğuna bakılır.
+        ports = {p["device"].upper(): p for p in list_serial_ports()}
+        p = ports.get(self.port.upper())
+        self.online = p is not None
+        self.last_status = ({"device": p["name"], "port": self.port, "channel": self.channel} if p
+                            else {"error": f"{self.port} seri portu bulunamadı"})
+        return self.last_status
+
+
+def list_serial_ports() -> list[dict]:
+    """Takılı seri portlar (USB-RS232 adaptör dahil). pyserial yoksa boş liste."""
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return []
+    return [{"device": p.device, "name": p.description or p.device} for p in list_ports.comports()]
+
+
 def list_hid_relays() -> list[dict]:
     """Takılı dcttech HID röleler (ayar ekranında seçim için). hidapi yoksa boş liste."""
     try:
@@ -171,4 +223,6 @@ def make_relay(cfg: RelayCfg) -> BaseRelay:
         return MockRelay()
     if url.startswith("usb-hid"):
         return HidRelay(cfg, int(url.partition(":")[2] or 1))
+    if url.startswith("rs232:"):
+        return SerialRelay(cfg)
     return EspRelay(cfg)

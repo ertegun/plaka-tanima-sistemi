@@ -12,7 +12,7 @@ export interface EventItem {
   read_text: string;
   score: number;
   decision: Decision;
-  candidate_kind: "vehicle" | "guest" | null;
+  candidate_kind: "vehicle" | "guest" | "blacklist" | null;
   candidate_ref_id: number | null;
   candidate_plate: string | null;
   vehicle_id: number | null;
@@ -51,6 +51,12 @@ export interface Guest {
   valid_to: string | null; remaining_uses: number | null; status: string; note: string; created_at: string;
 }
 
+export interface BlacklistItem { id: number; plate: string; note: string; created_at: string }
+
+/** Kara liste alarmı (karar motorunun blacklist kuralı, puan şüpheli eşiğini geçtiyse). */
+export const blacklistAlarm = (e: EventItem) =>
+  e.candidate_kind === "blacklist" && (e.reasons?.rules ?? []).some((r: any) => r.rule === "blacklist" && r.alarm);
+
 export interface Gate {
   id: string; name: string; direction: string; open_on_exit: boolean; enabled: boolean;
   camera_online: boolean; camera_configured: boolean; relay_url: string; relay_online: boolean;
@@ -59,7 +65,7 @@ export interface Gate {
 }
 
 export interface GateCfg {
-  id: string; name: string; direction: "entry" | "exit" | "both"; open_on_exit: boolean; enabled: boolean;
+  id: string; name: string; direction: "entry" | "exit" | "both"; open_on_exit: boolean; block_wrong_way: boolean; enabled: boolean;
   camera: {
     sub_url: string; main_url: string; roi: [number, number][]; motion_threshold: number;
     burst_frames: number; burst_interval_s: number; min_reads: number;

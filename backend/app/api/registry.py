@@ -7,7 +7,18 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from ..db.models import AuditLog, Event, GuestPass, Presence, Unit, User, Vehicle, aware, utcnow
+from ..db.models import (
+    AuditLog,
+    Blacklist,
+    Event,
+    GuestPass,
+    Presence,
+    Unit,
+    User,
+    Vehicle,
+    aware,
+    utcnow,
+)
 from ..db.session import get_session
 from ..matching import is_valid_tr, normalize
 from .deps import actor, require_admin
@@ -207,3 +218,38 @@ def cancel_guest(gid: int, user: User = Depends(require_admin), s: Session = Dep
     s.add(AuditLog(user=actor(user), action="guest_cancel", target=g.plate))
     s.commit()
     return g
+
+
+# ---------------- Kara liste ----------------
+class BlacklistIn(BaseModel):
+    plate: str
+    note: str = ""
+
+
+@router.get("/blacklist")
+def list_blacklist(_: User = Depends(require_admin), s: Session = Depends(get_session)):
+    return s.exec(select(Blacklist).order_by(Blacklist.plate)).all()
+
+
+@router.post("/blacklist")
+def create_blacklist(body: BlacklistIn, user: User = Depends(require_admin), s: Session = Depends(get_session)):
+    plate = _check_plate(body.plate)
+    if s.exec(select(Blacklist).where(Blacklist.plate == plate)).first():
+        raise HTTPException(409, "Bu plaka zaten kara listede")
+    b = Blacklist(plate=plate, note=body.note.strip(), created_by=user.id)
+    s.add(b)
+    s.add(AuditLog(user=actor(user), action="blacklist_add", target=plate, detail={"note": b.note}))
+    s.commit()
+    s.refresh(b)
+    return b
+
+
+@router.delete("/blacklist/{bid}")
+def delete_blacklist(bid: int, user: User = Depends(require_admin), s: Session = Depends(get_session)):
+    b = s.get(Blacklist, bid)
+    if not b:
+        raise HTTPException(404)
+    s.delete(b)
+    s.add(AuditLog(user=actor(user), action="blacklist_remove", target=b.plate))
+    s.commit()
+    return {"ok": True}

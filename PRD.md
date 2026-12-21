@@ -109,6 +109,7 @@ Bariyer kartındaki **OPEN / START / PUSH** girişine kuru kontak (röle NO–CO
 | B) ESP32 DevKit + 1 kanal optokuplörlü 3.3V röle modülü | İyi | Daha güçlü, ileride sensör girişleri için ek pin. Röle pini olarak boot-strap olmayan bir GPIO seçilmeli (ör. GPIO26/27). |
 | C) WT32-ETH01 (ESP32 + Ethernet) + röle modülü | Kablolu, en güvenilir | Wi-Fi zayıfsa tercih edilir. |
 | D) ESP-01S Relay Module V4 | ⚠️ **Önerilmez** | Röle **GPIO0**'a bağlı ve low-level tetiklemeli. Açılışta röle anlık çekebilir, bu da bariyerin kendiliğinden açılması riski demek. Programlamak için ayrıca USB-seri adaptör gerekir. |
+| **Mevcut RS232 röle kutusu** (MasterPTS'ten kalan, 3 röle) | Sahada hazır | USB-RS232 adaptörle sunucuya bağlanır, `relay.url: rs232:COMx:<röle>` (M4.8). Ek donanım gerekmez. |
 | Arduino Nano/Uno + USB | Önerilmez | CH340 driver gerekir, Docker'a USB aktarmak zor, ağ yok. |
 
 **Güç:** Bariyer kartında genelde 12/24V aksesuar çıkışı olur. Buradan bir DC-DC step-down (buck) modülüyle 5V alınabilir. Alternatif: ayrı 5V adaptör.
@@ -290,6 +291,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M3.5 Kapı bazında ayarlar: çıkışta aç / sadece kaydet ✅ 2026-11-25
 - [x] M3.6 Araç bazında tolerans override ✅ 2026-11-25
 - [x] M3.7 Karar gerekçesinin JSON olarak kaydı ✅ 2026-11-25
+- [x] M3.8 Kara liste (MasterPTS'ten): kara listedeki plakaya kapı hiç açılmaz (`blacklist` kuralı her kuralın üstünde, aynı plakanın araç/misafir kaydı yok sayılır). Puan `T_low`'u geçerse canlı ekranda kırmızı uyarı + sesli bip. Kayıtlı bir araçla belirsizse (R2) şüpheliye düşer. Yönetim: **Kara Liste** sayfası, `/api/blacklist`. Yeni tablo `blacklist` (göç adımı gerekmez). ✅ 2026-12-21
+- [x] M3.9 Ters yönde açmama (MasterPTS "TersYonKapiAcma"): kapı ayarında `block_wrong_way` (varsayılan kapalı). Giriş/çıkış kapısında plaka küçülüyorsa (araç kameradan uzaklaşıyor) açılmaz ve kuyruğa düşmez, sadece kaydedilir; içeride/dışarıda durumu değişmez. Yön her olayın gerekçesine `motion` olarak yazılır; anahtarı açmadan önce sahadaki olaylarda doğruluğu kontrol edilmeli. ✅ 2026-12-21
 
 **Kabul:** Kayıtlı test olaylarının tekrar oynatılmasıyla (replay) yanlış otomatik açma = 0; şüpheli oranı raporlanıyor.
 
@@ -301,6 +304,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M4.5 Röle sağlık kontrolü (periyodik `/status`), UI'da çevrimiçi/çevrimdışı göstergesi ✅ 2026-11-25
 - [x] M4.6 Bağlantı şeması dokümanı (bariyer kartı OPEN girişi, besleme) ✅ 2026-11-25 — firmware/esp-relay/README.md
 - [~] M4.7 USB röle sürücüsü 🟨 `usb_hid` (dcttech USBRelayN, 16C0:05DF, `hidapi`) yazıldı ve gerçek USBRelay4 ile denendi 2026-11-30: `relay.url: usb-hid[:kanal]`, açılışta bırak, darbe sonrası bırak, `/relay/check` durum okur, uygulamadan manuel açma çalıştı. `usb_serial` (LCUS-1/CH340) yazılmadı.
+- [x] M4.8 RS232 röle kutusu (eski MasterPTS kutusu, "V1" kart, 3 röle): protokol MasterPTS'ten çözüldü — 9600 8N1, röle numarası tek ASCII karakter (`1`–`3`), kart cevap vermez, darbe süresini kart belirler. `relay.url: rs232:<port>:<röle>` (ör. `rs232:COM3:1`), pyserial, ayar ekranında port/röle seçimi. Sahada MasterPTS giriş kamerası röle 1, çıkış röle 2 kullanıyordu. ✅ 2026-12-20 — kutuyla sahada denenmedi
 
 **Kabul:** Elektrik kesilip gelince röle tetiklenmiyor; açma komutundan röle çekmesine kadar < 300 ms (yerel ağ).
 
@@ -521,3 +525,5 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-11 | 0.29 | M8.1: "Evet" bazen "okunan doğru" anlamında verilmişti. Etiketleme butonları netleştirildi ("Aday doğru", yeni "Okunan doğru" = okunanı düzeltme olarak kaydeder, kısayol O). Tek seferlik `python -m app.tools.label_reset --uygula`: son etiketi webden gelen "Hayır"lar ve okunan≠aday "Evet"ler yedek alınıp silinir, olaylar yeniden etiketlenir (saha kopyasında 114 olay). |
 | 2026-12-12 | 0.30 | Saha verisi (6.598 olay) incelendi. Kaçırmaların çoğu görüntü kaynaklı (D1 704×576, hareket bulanıklığı, aşırı pozlama); model değişimi bekletildi. M1.5: tekrar eden olaylar bastırılır (simülasyonda 2.082 olay, hiçbir otomatik açma etkilenmez). M1.6: net plakada erken karar; sahada önerilen kare sayısı 15, kare aralığı 0.15 sn (önceki 5 / 0). |
 | 2026-12-13 | 0.31 | M1.10: saha verisinde "tanıma" süresi olayların %10'unda 10 sn'yi aşıyordu; ölçüm ilk hareketten başladığı için aracın yaklaşması ve plakasız denemeler de süreye giriyordu (video kapalıydı, sebep video değildi). Geçiş videosu (WebM, Ayarlar kartı, `/api/settings/video`) kaldırıldı; yerine plaka okumada kullanılan kareler olaya kaydedilip olay detayında peş peşe oynatılır, kararı veren kare işaretlenir. Yeni süre: ilk hareketten plakanın ilk görüldüğü kareye (`first_plate_s`). Şema: `events.frames` (göç adımı 4); `video_path` sütunu artık kullanılmıyor. |
+| 2026-12-20 | 0.32 | M4.8: MasterPTS (sahadan alınan kopya) decompile edildi. Bariyer komutu: RS232 9600 8N1, röle numarası ASCII `1`/`2`/`3`. Yeni röle tipi `rs232:<port>:<röle>`; ayar ekranında seçilir. MasterPTS'in plaka motoru SimpleLPR 2 (2017, klasik görüntü işleme). |
+| 2026-12-21 | 0.33 | M3.8 kara liste (asla açmaz, canlı ekranda sesli uyarı) ve M3.9 ters yönde açmama (kapı başına anahtar, varsayılan kapalı) — MasterPTS'in bizde olmayan iki özelliği. Olay gerekçesine aracın hareket yönü (`motion`) eklendi. |
