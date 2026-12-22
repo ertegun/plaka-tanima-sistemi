@@ -119,7 +119,8 @@ function OccupancyCard({ p }: { p: Occupancy }) {
   return (
     <Card variant="outlined" sx={{ height: "100%" }}>
       <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
-        <Typography variant="body2" color="text.secondary" noWrap>{p.name}</Typography>
+        <Typography variant="body2" color="text.secondary" noWrap
+          title="Deneysel: yalnız plakası okunan giriş/çıkışlarla sayılır; çıkışı sensörle yapılan kapıda gerçek sayıyı vermez">{p.name} · deneysel</Typography>
         <Stack direction="row" spacing={3} sx={{ alignItems: "baseline", mt: 0.5 }}>
           <Box>
             <Typography variant="h4" component="span" sx={{ fontWeight: 700 }}>{p.inside}</Typography>

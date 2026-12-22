@@ -69,7 +69,7 @@ function Parkings() {
     if (res) setRows(res);
   };
   return (
-    <Section title="Otoparklar" subheader="Ana sayfada içerideki araç ve boş yer sayısı bu kapasiteye göre gösterilir. Kapıları Kapılar sekmesinden bir otoparka bağlayın."
+    <Section title="Otoparklar" subheader="Deneysel: içerideki sayısı yalnız plakası okunan giriş/çıkışlardan hesaplanır; çıkış sensörle yapılıyorsa gerçek sayıyı vermez. Kapıları Kapılar sekmesinden bir otoparka bağlayın."
       action={<Button size="small" onClick={() => setRows((r) => [...r, { id: "", name: "", capacity: 0 }])}>Otopark ekle</Button>}>
       <Table size="small">
         <TableHead><TableRow><TableCell>Ad</TableCell><TableCell>Kapasite (araç)</TableCell><TableCell align="right">Şu an içeride</TableCell><TableCell /></TableRow></TableHead>

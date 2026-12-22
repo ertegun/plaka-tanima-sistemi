@@ -147,6 +147,8 @@ def update_vehicle(vid: int, body: VehicleIn, user: User = Depends(require_admin
         raise HTTPException(404)
     data = body.model_dump()
     data["plate"] = _check_plate(body.plate)
+    if data["plate"] != v.plate and (p := s.get(Presence, vid)):
+        s.delete(p)     # plaka değişti (araç satıldı/değişti): yeni araç içeride sayılmasın
     for k, val in data.items():
         setattr(v, k, val)
     s.add(v)

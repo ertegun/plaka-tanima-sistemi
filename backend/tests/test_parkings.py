@@ -39,3 +39,8 @@ def test_presence_fix(client):
     assert c.put(f"/api/vehicles/{vid}/presence", json={"state": "x"}).status_code == 400
     assert c.put(f"/api/vehicles/{vid}/presence", json={"state": "inside"}).status_code == 200
     assert c.get("/api/parkings").json()[0]["inside"] == 1
+    v = c.get("/api/vehicles").json()[0]
+    assert c.put(f"/api/vehicles/{vid}", json={**v, "note": "x"}).status_code == 200
+    assert c.get("/api/parkings").json()[0]["inside"] == 1     # plaka aynı: durum korunur
+    assert c.put(f"/api/vehicles/{vid}", json={**v, "plate": "06XY4512"}).status_code == 200
+    assert c.get("/api/parkings").json()[0]["inside"] == 0     # plaka değişti: dışarıda
