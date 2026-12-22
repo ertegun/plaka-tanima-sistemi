@@ -124,6 +124,8 @@ class GateWorker:
         best_frame, best_crop, best_w, best_f = None, None, -1.0, None
         last_seq = -1
         misses = 0
+        # İki yönlü kapıda yön plaka kutusunun büyüyüp küçülmesinden bulunur (direction_of en az 3 kare ister)
+        need = max(cam.min_reads, 3) if self.cfg.direction == "both" else cam.min_reads
         for i in range(cam.burst_frames * 2):
             if len(reads) >= cam.burst_frames or self._stop.is_set():
                 break
@@ -146,7 +148,7 @@ class GateWorker:
                 if w > best_w:
                     best_w, best_frame, best_crop = w, frame, crop(frame, r.box)
                     best_f = kept
-            if self._settled(reads, cam.min_reads):
+            if self._settled(reads, need):
                 break           # net plaka: beklemeden karar ver; bulanıksa kareler zamana yayılarak sürer
             time.sleep(cam.burst_interval_s)
         self.stats["bursts"] += 1

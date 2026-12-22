@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -140,8 +140,10 @@ class Processor:
         frames: bu geçişte modele verilen kareler (pipeline.keep_frame), olay detayında peş peşe oynatılır."""
         gs = self.gates[gate_id]
         g = gs.cfg
+        unsure = False
         if direction is None:
             if g.direction == "both":
+                unsure = vote.direction is None   # hareketten yön çıkmadı (az kare, araç yavaş)
                 direction = "exit" if vote.direction == "leave" else "entry"
             else:
                 direction = "exit" if g.direction == "exit" else "entry"
@@ -151,6 +153,12 @@ class Processor:
             ctx = Context(gate=g, now=time.time(), last_open_ts=gs.last_open_ts,
                           last_open_ref=gs.last_open_ref, inside=self._inside(s), direction=direction)
             d = decide(vote, cands, self.settings.decision, ctx)
+            if unsure:
+                # Yön belirsizse içeride bilinen kayıtlı araç çıkıyordur (exit'te anti-passback adayı elemez)
+                dx = decide(vote, cands, self.settings.decision, replace(ctx, direction="exit"))
+                if dx.candidate and dx.candidate.vehicle_id in ctx.inside:
+                    direction, ctx, d = "exit", replace(ctx, direction="exit"), dx
+                    d.reasons["direction_from"] = "presence"
             self._guest_rules(d, direction)
             if dedup and d.action != AUTO_OPEN and self._is_repeat(gs, vote.text, d.score, ctx.now):
                 return None
