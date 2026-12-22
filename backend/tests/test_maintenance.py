@@ -74,11 +74,17 @@ def test_guard_cannot_maintain(client):
 def test_git_up_to_date_without_launch(client, launched, monkeypatch, tmp_path):
     (tmp_path / ".git").mkdir()
     monkeypatch.setattr(maintenance, "ROOT", tmp_path)
-    heads = {"HEAD": "abc123", "@{u}": "abc123"}
+    heads = {"HEAD": "abc123", "@{u}": "abc123", "HEAD..@{u}": "0"}
     monkeypatch.setattr(maintenance, "_git", lambda *a, timeout=10: "" if a[0] == "fetch" else heads.get(a[-1]))
+    assert client.get("/api/maintenance/update/check").json() == \
+        {"available": False, "current": "abc123", "latest": "abc123", "behind": 0}
     r = client.post("/api/maintenance/update/online").json()
     assert r["started"] is False and "Zaten güncel" in r["message"] and not launched
-    heads["@{u}"] = "def456"
+    heads.update({"@{u}": "def456", "HEAD..@{u}": "0"})       # yerel ileride (geliştirici makinesi): güncelleme yok
+    assert client.get("/api/maintenance/update/check").json()["available"] is False
+    heads["HEAD..@{u}"] = "3"
+    chk = client.get("/api/maintenance/update/check").json()
+    assert chk["available"] is True and chk["behind"] == 3 and chk["latest"] == "def456"
     assert client.post("/api/maintenance/update/online").json()["started"] is True and launched
     monkeypatch.setattr(maintenance, "_git", lambda *a, timeout=10: None)    # internet yok
     assert client.post("/api/maintenance/update/online").status_code == 502
