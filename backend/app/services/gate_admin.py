@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ..core.config import GateCfg, Settings
 from ..relay.client import make_relay
+from ..vision.capture import close_capture, open_capture
 from .processor import GateState
 
 log = logging.getLogger(__name__)
@@ -146,8 +147,7 @@ def probe_camera(url: str, timeout_s: float = 8.0) -> dict:
     result: dict = {"ok": False}
 
     def work() -> None:
-        src: str | int = int(url) if url.isdigit() else url
-        cap = cv2.VideoCapture(src, cv2.CAP_FFMPEG) if isinstance(src, str) else cv2.VideoCapture(src)
+        cap = open_capture(url)
         try:
             if not cap.isOpened():
                 result["error"] = "Akış açılamadı (adres, kullanıcı/parola veya ağ)"
@@ -155,7 +155,7 @@ def probe_camera(url: str, timeout_s: float = 8.0) -> dict:
             for i in range(15):
                 ok, frame = cap.read()
                 # USB kameranın ilk kareleri pozlama ayarlanana kadar siyah gelir
-                if ok and frame is not None and (isinstance(src, str) or i >= 8):
+                if ok and frame is not None and (not url.isdigit() or i >= 8):
                     h, w = frame.shape[:2]
                     small = cv2.resize(frame, (960, int(h * 960 / w))) if w > 960 else frame
                     ok2, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 75])
@@ -164,7 +164,7 @@ def probe_camera(url: str, timeout_s: float = 8.0) -> dict:
                     return
             result["error"] = "Bağlandı ama kare okunamadı"
         finally:
-            cap.release()
+            close_capture(cap, url)
 
     t = threading.Thread(target=work, daemon=True)
     t.start()

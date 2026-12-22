@@ -16,6 +16,28 @@ log = logging.getLogger(__name__)
 # RTSP'yi TCP üzerinden zorla (UDP paket kaybı görüntü bozulmasına yol açar)
 os.environ.setdefault("OPENCV_FFMPEG_CAPTURE_OPTIONS", "rtsp_transport;tcp")
 
+# DirectShow aynı USB kamerayı iki iş parçacığından aynı anda açıp kapatınca C++ istisnası atıp
+# süreci sessizce çökertebiliyor (iki kapı aynı "0" kamerası): yerel cihaz açma/kapama sırayla yapılır.
+_DEVICE_LOCK = threading.Lock()
+
+
+def open_capture(url: str):
+    """RTSP/dosya için FFmpeg, "0" gibi sayı için USB/webcam açar."""
+    import cv2
+
+    if not url.isdigit():
+        return cv2.VideoCapture(url, cv2.CAP_FFMPEG)
+    with _DEVICE_LOCK:
+        return cv2.VideoCapture(int(url))
+
+
+def close_capture(cap, url: str) -> None:
+    if not url.isdigit():
+        cap.release()
+        return
+    with _DEVICE_LOCK:
+        cap.release()
+
 
 class StreamReader:
     def __init__(self, url: str, name: str = "") -> None:
@@ -44,8 +66,7 @@ class StreamReader:
     def _open(self):
         import cv2
 
-        src: str | int = int(self.url) if self.url.isdigit() else self.url  # "0" = USB/webcam
-        cap = cv2.VideoCapture(src, cv2.CAP_FFMPEG) if isinstance(src, str) else cv2.VideoCapture(src)
+        cap = open_capture(self.url)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         return cap
 
@@ -84,6 +105,6 @@ class StreamReader:
                 with self._lock:
                     self._frame, self._ts = frame, time.time()
                     self._seq += 1
-            cap.release()
+            close_capture(cap, self.url)
             self.online = False
             log.warning("[%s] akış koptu, yeniden bağlanılıyor", self.name)
