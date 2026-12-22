@@ -108,6 +108,7 @@ export default function Settings() {
   const [nu, setNu] = useState({ username: "", password: "", role: "guard" });
   const [pw, setPw] = useState<{ user: User; value: string } | null>(null);
   const [gateCfgs, setGateCfgs] = useState<GateCfg[]>([]);
+  const [parkings, setParkings] = useState<Parking[]>([]);
   const [editor, setEditor] = useState<{ open: boolean; gate: GateCfg | null }>({ open: false, gate: null });
   const run = useRun();
 
@@ -116,6 +117,7 @@ export default function Settings() {
     api<Gate[]>("/api/gates").then(setGates),
     api<User[]>("/api/users").then(setUsers),
     api<GateCfg[]>("/api/settings/gates").then(setGateCfgs),
+    api<Parking[]>("/api/parkings").then(setParkings),
   ]);
   useEffect(() => { load().catch(() => {}); }, []);
   // Sistem sekmesi açıkken CPU/bellek canlı yenilenir
@@ -235,11 +237,11 @@ export default function Settings() {
         <Section title="Kapılar" subheader="Kamera, röle ve hareket bölgesi buradan düzenlenir"
           action={<Button size="small" variant="contained" onClick={() => setEditor({ open: true, gate: null })}>Yeni kapı</Button>}>
           <Table size="small">
-            <TableHead><TableRow><TableCell>Kamera</TableCell><TableCell>Fiziksel kapı</TableCell><TableCell>Yön</TableCell><TableCell>Kamera</TableCell><TableCell>Röle</TableCell><TableCell /></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>Kamera</TableCell><TableCell>Fiziksel kapı</TableCell><TableCell>Otopark</TableCell><TableCell>Yön</TableCell><TableCell>Kamera</TableCell><TableCell>Röle</TableCell><TableCell /></TableRow></TableHead>
             <TableBody>
               {gates.map((g) => (
                 <TableRow key={g.id}>
-                  <TableCell>{g.name}</TableCell><TableCell>{g.door}</TableCell><TableCell>{g.direction === "entry" ? "Giriş" : g.direction === "exit" ? "Çıkış" : "İki yön"}</TableCell>
+                  <TableCell>{g.name}</TableCell><TableCell>{g.door}</TableCell><TableCell>{(parkings.find((p) => p.id === g.parking) ?? parkings[0])?.name ?? "—"}</TableCell><TableCell>{g.direction === "entry" ? "Giriş" : g.direction === "exit" ? "Çıkış" : "İki yön"}</TableCell>
                   <TableCell><Chip size="small" variant="outlined" color={g.camera_online ? "success" : "error"} label={g.camera_online ? "bağlı" : "bağlı değil"} /></TableCell>
                   <TableCell><Chip size="small" variant="outlined" color={g.relay_online ? "success" : "error"} label={g.relay_online ? "bağlı" : "bağlı değil"} /> <Typography variant="caption" color="text.secondary">{g.relay_url}</Typography></TableCell>
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
