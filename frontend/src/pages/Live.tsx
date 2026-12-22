@@ -163,6 +163,14 @@ export default function Live() {
     return [...m].map(([name, lanes]) => ({ name, lanes }));
   }, [gates]);
   const doorNames = doors.map((d) => d.name);
+  // Kapının kameralarının bağlı olduğu otopark(lar); boş parking = ilk otopark
+  const lotOf = (lanes: Gate[]) => [...new Set(lanes.map((g) => (parkings.find((p) => p.id === g.parking) ?? parkings[0])?.name).filter(Boolean))].join(", ");
+  const doorLabel = (d: { name: string; lanes: Gate[] }) => (
+    <Box sx={{ textAlign: "left", lineHeight: 1.2 }}>
+      {d.name}
+      {lotOf(d.lanes) && <Typography component="div" variant="caption" color="text.secondary" sx={{ textTransform: "none" }}>{lotOf(d.lanes)}</Typography>}
+    </Box>
+  );
   const cur = doors.find((d) => d.name === door) ?? doors[0];
   const pick = (name: string) => { setDoor(name); hold.current = Date.now() + HOLD_MS; };
 
@@ -249,9 +257,9 @@ export default function Live() {
               <Stack direction="row" sx={{ alignItems: "center", borderBottom: doors.length > 1 ? 1 : 0, borderColor: "divider", pr: 1 }}>
                 {doors.length > 1
                   ? <Tabs value={cur.name} onChange={(_, v) => pick(v)} variant="scrollable" allowScrollButtonsMobile sx={{ flex: 1 }}>
-                      {doors.map((d) => <Tab key={d.name} value={d.name} label={d.name} />)}
+                      {doors.map((d) => <Tab key={d.name} value={d.name} label={doorLabel(d)} sx={{ textTransform: "none" }} />)}
                     </Tabs>
-                  : <Typography variant="h6" sx={{ flex: 1, px: 2, py: 1.5 }}>{cur.name}</Typography>}
+                  : <Typography variant="h6" component="div" sx={{ flex: 1, px: 2, py: 1.5 }}>{doorLabel(cur)}</Typography>}
                 {doors.length > 1 && (
                   <FormControlLabel label="Sırayla" title="Kapılar 10 sn'de bir sırayla gösterilir; geçiş olan kapıya kendiliğinden geçer"
                     control={<Switch size="small" checked={rotate} onChange={(e) => { setRotate(e.target.checked); localStorage.setItem("canli:sirayla", e.target.checked ? "1" : "0"); }} />} />
