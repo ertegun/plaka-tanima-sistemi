@@ -260,7 +260,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 ### FAZ 1 — Temel Sistem (MVP)
 
 #### M1 · Görüntü Alma ve Algılama Hattı
-- [x] M1.1 RTSP okuyucu (substream + mainstream), otomatik yeniden bağlanma ✅ 2026-11-25 — kayıtlı video dosyası ve USB kamera da desteklenir
+- [x] M1.1 RTSP okuyucu (substream + mainstream), otomatik yeniden bağlanma ✅ 2026-11-25 — kayıtlı video dosyası ve USB kamera da desteklenir. 2026-12-22: aynı USB kamerayı kullanan iki kapı kamerayı aynı anda açınca DirectShow süreci sessizce çökertiyordu; yerel cihaz açma/kapama sıraya alındı
 - [x] M1.2 ROI tanımı ve substream üzerinde hareket algılama (tetikleyici) ✅ 2026-11-25 — 2026-12-02: ROI dışında kalan plaka okumaları (park halindeki araçlar) atılır — 2026-12-03: ROI çokgen olabilir (çapraz kamera, ataç yeri gibi alanlar dışarıda bırakılır); hareket de sadece çokgen içinde ölçülür
 - [x] M1.3 Plaka tespiti (ONNX), sadece tetik varken çalışır ✅ 2026-11-25 — fast-alpr ONNX, sentetik görüntüde ~33 ms (CPU)
 - [x] M1.4 OCR (ONNX), karakter bazlı güven skorları ✅ 2026-11-25
@@ -534,3 +534,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-22 | 0.35 | M7.9: Güncelleme sayfası açılışta yeni sürümü kontrol eder (git: HEAD'in GitHub'ın kaç commit gerisinde olduğu; paket: son Release). "Güncel" / "Yeni sürüm var: eski → yeni (N değişiklik)" yazar, Güncelle butonu sadece güncelleme varken aktif, elle kontrol butonu eklendi. Son başarılı işlem artık yeşil uyarı yerine sönük bir satır. |
 | 2026-12-22 | 0.36 | M6.10/M6.11: otopark tanımı ve kapasite, kamera kaydına fiziksel kapı ve otopark alanları (merkezi/çoklu kapı yapısına hazırlık). Canlı ekranda otopark doluluğu, kapı sekmeleri (geçişte otomatik geçiş, 10 sn'de bir sırayla), kapı başına tek aç butonu ve kompakt son geçişler. DB şeması 6: `presence.parking_id`, `guest_passes.parking_id`. |
 | 2026-12-22 | 0.37 | M1.7a: iki yönlü kapıda çıkışın giriş sanılması düzeltildi (en az 3 kare, belirsiz yönde içeride/dışarıda durumuna bakılır). |
+| 2026-12-22 | 0.38 | M1.1: aynı USB kamerayı kullanan kapılar kamerayı aynı anda açınca uygulama çöküyor ve kamera bulunamıyordu; USB kamera açma/kapama tek kilitle sırayla yapılır (RTSP etkilenmez). |
