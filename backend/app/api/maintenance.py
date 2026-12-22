@@ -95,17 +95,17 @@ def info(request: Request, _: User = Depends(require_admin)):
             if log.exists() else ""}
 
 
-@router.post("/update/online")
-def update_online(request: Request, user: User = Depends(require_admin)):
+def _check(s: Settings) -> tuple[dict, dict | None]:
+    """GitHub'da yeni sürüm var mı: ({available, current, latest, behind}, zip kurulumunda indirilecek paket)."""
     if (ROOT / ".git").exists():                     # git klonu: guncelle.ps1 git pull yapar
         if _git("fetch", "-q", timeout=60) is None:
             raise HTTPException(502, "GitHub'a ulaşılamadı (internet yok mu?). İnternet yoksa: Zip yükle")
         head, upstream = _git("rev-parse", "--short", "HEAD"), _git("rev-parse", "--short", "@{u}")
-        if head and head == upstream:
-            return {"ok": True, "started": False, "message": f"Zaten güncel ({head})"}
-        return _launch(request, user, "guncelleme", "")
-    s = _s(request)
-    try:   # shortcut: indirme istek içinde yapılır (büyük paket birkaç dk sürebilir); yavaşsa arka plana al
+        if not head or not upstream:
+            raise HTTPException(500, "Git dalının GitHub karşılığı bulunamadı")
+        behind = int(_git("rev-list", "--count", "HEAD..@{u}") or 0)   # yerelde fazla commit güncelleme sayılmaz
+        return {"available": behind > 0, "current": head, "latest": upstream, "behind": behind}, None
+    try:
         req = urllib.request.Request(f"https://api.github.com/repos/{s.update_repo}/releases/latest",
                                      headers={"User-Agent": "plaka-bariyer", "Accept": "application/vnd.github+json"})
         with urllib.request.urlopen(req, timeout=15) as r:
@@ -116,8 +116,24 @@ def update_online(request: Request, user: User = Depends(require_admin)):
                   if a["name"].startswith("plaka-guncelleme-") and a["name"].endswith(".zip")), None)
     if not asset:
         raise HTTPException(404, f"Son sürümde ({rel.get('tag_name')}) güncelleme paketi yok")
-    if _version() in asset["name"]:
-        return {"ok": True, "started": False, "message": f"Zaten güncel ({_version()})"}
+    latest = asset["name"].removeprefix("plaka-guncelleme-").removesuffix(".zip")
+    return {"available": _version() not in asset["name"], "current": _version(), "latest": latest, "behind": None}, asset
+
+
+@router.get("/update/check")
+def update_check(request: Request, _: User = Depends(require_admin)):
+    return _check(_s(request))[0]
+
+
+@router.post("/update/online")
+def update_online(request: Request, user: User = Depends(require_admin)):
+    s = _s(request)
+    chk, asset = _check(s)
+    if not chk["available"]:
+        return {"ok": True, "started": False, "message": f"Zaten güncel ({chk['current']})"}
+    if not asset:
+        return _launch(request, user, "guncelleme", "")
+    # shortcut: indirme istek içinde yapılır (büyük paket birkaç dk sürebilir); yavaşsa arka plana al
     dest = _updates_dir(s) / asset["name"]
     try:
         with urllib.request.urlopen(urllib.request.Request(asset["browser_download_url"],

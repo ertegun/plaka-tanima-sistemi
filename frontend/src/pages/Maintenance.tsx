@@ -10,6 +10,7 @@ interface Status { durum: "calisiyor" | "tamam" | "hata"; islem?: string; mesaj:
 interface Info { version: string; install: "git" | "zip"; can_rollback: boolean; repo: string; service: boolean; status: Status | null; log: string }
 interface Backup { name: string; ts: string; kind: string; size: number; images: boolean }
 type Started = { started: boolean; message: string };
+interface Check { available: boolean; current: string; latest: string; behind: number | null }
 
 const KIND: Record<string, string> = {
   gunluk: "Günlük", elle: "Elle", guncelleme: "Güncelleme öncesi", migration: "Şema güncellemesi öncesi",
@@ -27,13 +28,22 @@ export default function Maintenance() {
   const [busy, setBusy] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [showLog, setShowLog] = useState(false);
+  const [chk, setChk] = useState<Check | null>(null);
+  const [chkErr, setChkErr] = useState("");
+  const [checking, setChecking] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   const load = () => Promise.all([
     api<Info>("/api/maintenance/info").then(setInfo),
     api<Backup[]>("/api/maintenance/backups").then(setBackups),
   ]).catch(() => {});
-  useEffect(() => { load(); }, []);
+  const check = () => {
+    setChecking(true);
+    setChkErr("");
+    api<Check>("/api/maintenance/update/check").then(setChk, (e) => { setChk(null); setChkErr(e?.message ?? String(e)); })
+      .finally(() => setChecking(false));
+  };
+  useEffect(() => { load(); check(); }, []);
 
   // İş başladı: servis kapanıp açılana (ya da betik bitene) kadar bekle, sonra yeni arayüzü yükle
   const waitForService = (byStatus: boolean) => {
@@ -55,7 +65,7 @@ export default function Maintenance() {
     const r = await run(fn);
     setBusy("");
     if (!r) return;
-    if (r.started) waitForService(byStatus); else { toast(r.message, "info"); load(); }
+    if (r.started) waitForService(byStatus); else { toast(r.message, "info"); load(); check(); }
   };
 
   const updateOnline = () => {
@@ -102,13 +112,26 @@ export default function Maintenance() {
                   (deploy\windows\install-service.ps1); o zamana kadar guncelle.cmd kullanın. Güncel olup olmadığını yine de kontrol edebilirsiniz.
                 </Alert>
               )}
-              {st && st.durum !== "calisiyor" && (
-                <Alert severity={st.durum === "tamam" ? "success" : "error"}>
-                  {ISLEM[st.islem ?? ""] ?? "Son işlem"} ({localTime(st.zaman)}): {st.mesaj || (st.durum === "tamam" ? "tamamlandı" : "hata")}
+              {checking ? (
+                <Alert severity="info" icon={<CircularProgress size={20} />}>GitHub'da yeni sürüm var mı bakılıyor…</Alert>
+              ) : chkErr ? (
+                <Alert severity="warning">Güncelleme kontrol edilemedi: {chkErr}</Alert>
+              ) : chk?.available ? (
+                <Alert severity="info">
+                  <b>Yeni sürüm var:</b> {chk.current} → {chk.latest}{chk.behind ? ` (${chk.behind} yeni değişiklik)` : ""}. Yüklemek için "Güncelle".
                 </Alert>
+              ) : chk && <Alert severity="success">Güncel, yeni sürüm yok ({chk.current}).</Alert>}
+              {st?.durum === "hata" && (
+                <Alert severity="error">{ISLEM[st.islem ?? ""] ?? "Son işlem"} başarısız ({localTime(st.zaman)}): {st.mesaj || "hata"}</Alert>
+              )}
+              {st?.durum === "tamam" && (
+                <Typography variant="body2" color="text.secondary">
+                  Son işlem: {ISLEM[st.islem ?? ""] ?? "işlem"}, {localTime(st.zaman)}. {st.mesaj}
+                </Typography>
               )}
               <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
-                <Button variant="contained" onClick={updateOnline} disabled={!!busy}>İnternetten güncelle</Button>
+                <Button variant="contained" onClick={updateOnline} disabled={!!busy || checking || !chk?.available}>Güncelle</Button>
+                <Button variant="outlined" onClick={check} disabled={!!busy || checking}>Güncellemeyi kontrol et</Button>
                 <Button variant="outlined" onClick={() => file.current?.click()} disabled={!!busy || noService}>Zip yükle</Button>
                 <input ref={file} type="file" accept=".zip" hidden onChange={(e) => uploadZip(e.target.files?.[0])} />
                 {info?.can_rollback && <Button variant="outlined" color="warning" onClick={rollback} disabled={!!busy || noService}>Önceki sürüme dön</Button>}
