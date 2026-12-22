@@ -182,7 +182,7 @@ class Processor:
                 gs.last_open_ts, gs.last_open_ref = time.time(), (d.candidate.kind, d.candidate.ref_id)
             wrong_way = any(r["rule"] == "wrong_way" for r in d.reasons["rules"])
             if d.action in (AUTO_OPEN, LOGGED) and d.candidate and not wrong_way:
-                self._after_pass(s, d.candidate, direction)
+                self._after_pass(s, d.candidate, direction, g.parking)
             s.add(ev)
             s.commit()
             s.refresh(ev)
@@ -211,10 +211,11 @@ class Processor:
             d.action = SUSPICIOUS
             d.reasons["rules"].append({"rule": "guest_single_already_inside"})
 
-    def _after_pass(self, s: Session, c: Candidate, direction: str) -> None:
+    def _after_pass(self, s: Session, c: Candidate, direction: str, parking: str = "") -> None:
         if c.kind == "vehicle" and c.vehicle_id:
             p = s.get(Presence, c.vehicle_id) or Presence(vehicle_id=c.vehicle_id)
             p.state = "inside" if direction == "entry" else "outside"
+            p.parking_id = parking
             p.changed_at = utcnow()
             s.add(p)
         elif c.kind == "guest" and c.ref_id:
@@ -223,6 +224,7 @@ class Processor:
                 return
             if gp.kind == "single":
                 gp.status = "inside" if direction == "entry" else "used"
+                gp.parking_id = parking
             elif direction == "entry" and gp.remaining_uses is not None:
                 gp.remaining_uses -= 1
                 if gp.remaining_uses <= 0:

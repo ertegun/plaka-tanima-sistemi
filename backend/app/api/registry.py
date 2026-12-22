@@ -155,6 +155,26 @@ def update_vehicle(vid: int, body: VehicleIn, user: User = Depends(require_admin
     return v
 
 
+class PresenceIn(BaseModel):
+    state: str                           # inside | outside
+
+
+@router.put("/vehicles/{vid}/presence")
+def set_presence(vid: int, body: PresenceIn, user: User = Depends(require_admin), s: Session = Depends(get_session)):
+    """Okunmayan giriş/çıkış yüzünden yanlış kalan içeride durumunu düzeltir (otopark doluluğu buna göre sayılır)."""
+    v = s.get(Vehicle, vid)
+    if not v:
+        raise HTTPException(404)
+    if body.state not in ("inside", "outside"):
+        raise HTTPException(400, "Durum inside ya da outside olmalı")
+    p = s.get(Presence, vid) or Presence(vehicle_id=vid)
+    p.state, p.changed_at = body.state, utcnow()
+    s.add(p)
+    s.add(AuditLog(user=actor(user), action="presence_set", target=v.plate, detail={"state": body.state}))
+    s.commit()
+    return {"ok": True}
+
+
 @router.delete("/vehicles/{vid}")
 def delete_vehicle(vid: int, user: User = Depends(require_admin), s: Session = Depends(get_session)):
     v = s.get(Vehicle, vid)

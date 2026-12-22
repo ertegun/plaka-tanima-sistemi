@@ -59,19 +59,23 @@ export const blacklistAlarm = (e: EventItem) =>
 
 export interface Gate {
   id: string; name: string; direction: string; open_on_exit: boolean; enabled: boolean;
-  camera_online: boolean; camera_configured: boolean; relay_url: string; relay_online: boolean;
+  door: string; parking: string; camera_online: boolean; camera_configured: boolean; relay_url: string; relay_online: boolean;
   relay_status: any; last_event_id: number | null; stats: { bursts: number; events: number; last_ms: number } | null;
   motion: number | null;
 }
 
 export interface GateCfg {
   id: string; name: string; direction: "entry" | "exit" | "both"; open_on_exit: boolean; block_wrong_way: boolean; enabled: boolean;
+  door: string; parking: string;
   camera: {
     sub_url: string; main_url: string; roi: [number, number][]; motion_threshold: number;
     burst_frames: number; burst_interval_s: number; min_reads: number;
   };
   relay: { url: string; token: string; pulse_ms: number; timeout_s: number };
 }
+
+export interface Parking { id: string; name: string; capacity: number }
+export interface Occupancy extends Parking { inside: number; vehicles: number; guests: number; free: number | null }
 
 export interface CameraTest { ok: boolean; error?: string; width?: number; height?: number; image?: string | null }
 

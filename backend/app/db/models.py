@@ -64,6 +64,7 @@ class GuestPass(SQLModel, table=True):
     valid_to: datetime | None = None
     remaining_uses: int | None = None
     status: str = "active"               # active | used | expired | cancelled
+    parking_id: str | None = None        # tek seferlik misafir içerideyken girdiği otopark
     created_by: int | None = None
     note: str = ""
     created_at: datetime = Field(default_factory=utcnow)
@@ -130,6 +131,7 @@ class Presence(SQLModel, table=True):
     __tablename__ = "presence"
     vehicle_id: int = Field(primary_key=True)
     state: str = "outside"                # inside | outside
+    parking_id: str | None = None         # girdiği otopark (çoklu otopark doluluğu)
     changed_at: datetime = Field(default_factory=utcnow)
 
 

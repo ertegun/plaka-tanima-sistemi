@@ -19,8 +19,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import select
 
 from . import __version__
-from .api import auth, events, gate_settings, gates, maintenance, registry, system
-from .core.config import DecisionCfg, GateCfg, Settings, SiteCfg, load_settings
+from .api import auth, events, gate_settings, gates, maintenance, parkings, registry, system
+from .core.config import DecisionCfg, GateCfg, ParkingCfg, Settings, SiteCfg, load_settings
 from .core.security import hash_password
 from .db.models import User
 from .db.session import init_engine, session_scope
@@ -59,6 +59,8 @@ def apply_runtime_overrides(settings: Settings) -> None:
             settings.decision = DecisionCfg(**data["decision"])
         if "site" in data:
             settings.site = SiteCfg(**data["site"])
+        if "parkings" in data:
+            settings.parkings = [ParkingCfg(**p) for p in data["parkings"]]
         if "gates" in data:   # arayüzden düzenlenen kapılar config.yaml'ı ezer (M6.7)
             try:
                 settings.gates = [GateCfg(**g) for g in data["gates"]]
@@ -135,7 +137,7 @@ def create_app(settings: Settings | None = None, recognizer: Recognizer | None =
     app.state.gate_manager = GateManager(app)
 
     for r in (auth.router, registry.router, events.router, gates.router, gate_settings.router,
-              system.router, maintenance.router):
+              system.router, maintenance.router, parkings.router):
         app.include_router(r)
 
     if (FRONTEND / "index.html").exists():

@@ -27,11 +27,16 @@ decision:
   anti_passback: false       # içerideki araç tekrar giremez — sadece çıkış da kameralıysa açın
   weights: {ocr: 0.75, consistency: 0.25}
 
+parkings:                    # otoparklar (arayüzden de: Ayarlar → Otoparklar)
+  - {id: ana, name: Ana otopark, capacity: 120}
+
 gates:
   - id: giris
     name: Ana Giriş
     direction: entry         # entry | exit | both (both: yön, plakanın büyüyüp küçülmesinden anlaşılır)
     open_on_exit: false
+    door: Ana kapı           # fiziksel kapı: aynı bariyerin kameraları aynı ad (ana sayfada tek sekme)
+    parking: ana             # otopark kimliği (boş: ilk otopark)
     camera:
       # Hikvision örneği. Dahua: /cam/realmonitor?channel=1&subtype=1 (sub) / subtype=0 (main)
       # Test için video dosyası yolu (C:/kayit/giris.mp4) veya USB kamera için "0" yazılabilir.

@@ -23,6 +23,7 @@ def list_gates(request: Request, _: User = Depends(current_user)):
         w = workers.get(gid)
         out.append({
             "id": gid, "name": gs.cfg.name, "direction": gs.cfg.direction,
+            "door": gs.cfg.door.strip() or gs.cfg.name, "parking": gs.cfg.parking,
             "open_on_exit": gs.cfg.open_on_exit, "enabled": gs.cfg.enabled,
             "camera_online": w.online if w else False,
             "camera_configured": bool(gs.cfg.camera.sub_url or gs.cfg.camera.main_url),

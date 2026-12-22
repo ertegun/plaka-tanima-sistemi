@@ -40,6 +40,10 @@ export default function Vehicles() {
     const r = await run(() => api(form.id ? `/api/vehicles/${form.id}` : "/api/vehicles", { method: form.id ? "PUT" : "POST", json: body }), "Kaydedildi");
     if (r) { setForm(null); load(); }
   };
+  const togglePresence = async (v: Vehicle) => {
+    const state = v.presence === "inside" ? "outside" : "inside";
+    if (await run(() => api(`/api/vehicles/${v.id}/presence`, { method: "PUT", json: { state } }))) load();
+  };
   const remove = async () => {
     if (!form?.id || !confirm("Araç silinsin mi?")) return;
     const r = await run(() => api(`/api/vehicles/${form.id}`, { method: "DELETE" }), "Silindi");
@@ -78,7 +82,12 @@ export default function Vehicles() {
                 <TableCell>{v.unit_label || "—"}</TableCell>
                 <TableCell>{v.owner_name || "—"}</TableCell>
                 <TableCell>{[v.make_model, v.color, v.vtype].filter(Boolean).join(" · ")}</TableCell>
-                <TableCell><Chip size="small" variant="outlined" color={PRESENCE[v.presence ?? "unknown"].color} label={PRESENCE[v.presence ?? "unknown"].label} /></TableCell>
+                <TableCell>
+                  <Tooltip title={isAdmin ? "Tıkla: içeride/dışarıda düzelt (otopark doluluğu)" : ""}>
+                    <Chip size="small" variant="outlined" color={PRESENCE[v.presence ?? "unknown"].color} label={PRESENCE[v.presence ?? "unknown"].label}
+                      onClick={isAdmin ? () => togglePresence(v) : undefined} />
+                  </Tooltip>
+                </TableCell>
                 <TableCell>{fmtTime(v.last_seen)}</TableCell>
                 <TableCell>{v.active ? <Chip size="small" color="success" label="Aktif" /> : <Chip size="small" label="Pasif" />}</TableCell>
                 <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>

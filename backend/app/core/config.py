@@ -41,8 +41,16 @@ class GateCfg(BaseModel):
     open_on_exit: bool = False
     block_wrong_way: bool = False   # kameradan uzaklaşan araca açma (MasterPTS "ters yön kapı açma")
     enabled: bool = True
+    door: str = ""                  # fiziksel kapı: aynı bariyerin kameraları aynı adı taşır (boş: kendi adı)
+    parking: str = ""               # otopark kimliği (boş ya da bilinmeyen: ilk otopark)
     camera: CameraCfg = Field(default_factory=CameraCfg)
     relay: RelayCfg = Field(default_factory=RelayCfg)
+
+
+class ParkingCfg(BaseModel):
+    id: str
+    name: str
+    capacity: int = 0               # araç kapasitesi (0: tanımsız)
 
 
 class DecisionCfg(BaseModel):
@@ -88,6 +96,7 @@ class Settings(BaseModel):
     alpr: AlprCfg = Field(default_factory=AlprCfg)
     decision: DecisionCfg = Field(default_factory=DecisionCfg)
     gates: list[GateCfg] = Field(default_factory=list)
+    parkings: list[ParkingCfg] = Field(default_factory=list)
     dev_mode: bool = True           # simülasyon uçlarını açar
     update_repo: str = "ertegun/plaka-tanima-sistemi"   # arayüzden güncelleme: GitHub release (git klonu değilse)
 
