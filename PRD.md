@@ -328,6 +328,8 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 - [x] M6.6 Olay geçmişi ve filtreleme ✅ 2026-11-25 — 2026-12-03: olay tablolarında (canlı, geçmiş, etiketleme, manuel açma, olay detayı) ve araç listesinde eşleşen aracın sahibi ve dairesi ayrı sütunda; olay detayında listedeki önceki/sonraki olaya buton ve ←/→ tuşlarıyla geçiş
 - [x] M6.7 Ayarlar: kapılar, kamera URL'leri, röle, eşikler, ROI çizimi ✅ 2026-11-26 — kapı ekle/düzenle/sil, "Kamerayı dene", görüntü üzerinde fareyle ROI çizimi (2026-12-03: çokgen — köşe ekle/taşı/sil); değişiklik servis yeniden başlatılmadan uygulanır, data/runtime.json'a yazılır; 2026-12-21: ayarlar sekmeli (Karar kuralları / Kapılar / Kullanıcılar / Sistem), her kuralın altında açıklama
 - [x] M6.8 Sistem durumu: kamera/röle sağlığı, CPU/RAM, model sürümü ✅ 2026-11-25 — 2026-12-21: CPU/bellek çubukları (tüm bilgisayar ve uygulama), sekme açıkken 5 sn'de bir yenilenir
+- [x] M6.10 Otopark ve kapasite (çoklu kapı/otopark için hazırlık): Ayarlar → Otoparklar (ad, kapasite); kamera kaydında **fiziksel kapı** (`door`, aynı bariyerin kameraları aynı ad) ve **otopark** (`parking`). İçerideki sayısı kayıtlı araçların içeride durumu + içerideki tek seferlik misafirlerden otopark başına sayılır (`GET /api/parkings`); otoparkı seçilmemiş kapı/eski kayıt ilk otoparka sayılır. Araçlar listesinde durum çipine tıklayarak içeride/dışarıda düzeltme (admin) ✅ 2026-12-22 — kayıtsız araçlar ve elle açılan geçişler sayıya girmez. Aracın plakası değiştirilince (satıldı/değişti) içeride durumu silinir. **Deneysel** (arayüzde böyle etiketli): mevcut sahada çıkış zemin sensörüyle yapıldığından gerçek sayıyı vermez; giriş/çıkış şeritleri ayrı kameralarla okunan bir sahada doğru sayıya ulaşır.
+- [x] M6.11 Canlı ekran yeniden düzen: üstte otopark kartları (içeride / kapasite, boş yer, doluluk çubuğu); kapılar sekmeli, aynı kapının kameraları yan yana; geçiş olan kapının sekmesine otomatik geçer (30 sn kalır), "Sırayla" açıkken 10 sn'de bir kapı kapı döner; tek "Bariyeri aç" (aynı röleyi süren kameralar tek buton, ayrı röleler ayrı buton); son geçişler aç butonunun altında kompakt liste ✅ 2026-12-22
 
 #### M7 · Windows Kurulumu
 - [x] M7.1 Kurulum scripti (venv, bağımlılıklar, modellerin indirilmesi; offline paket opsiyonu) ✅ 2026-11-25 — gerçek Windows'ta kuruldu, arayüz 8585'te açıldı; resim yükleme, eşleştirme ve karar logları kullanıcı tarafından doğrulandı
@@ -463,7 +465,7 @@ Her kararın gerekçesi (`events.gerekçe`) JSON olarak saklanır ve UI'da göst
 | F1 | M3 Karar motoru | ✅ Tamamlandı | 2026-11-25 |
 | F1 | M4 Röle ve firmware | 🟨 Devam ediyor | — |
 | F1 | M5 Veritabanı ve servisler | 🟨 Devam ediyor | — |
-| F1 | M6 Web arayüzü | ✅ Tamamlandı | 2026-11-26 |
+| F1 | M6 Web arayüzü | ✅ Tamamlandı | 2026-12-22 |
 | F1 | M7 Windows kurulumu | 🟨 Devam ediyor (sadece servis doğrulaması kaldı) | — |
 | F2 | M8 Admin oylama | 🟨 Devam ediyor | — |
 | F2 | M9 Eğitim hattı | 🟨 Veri hattı hazır (M9.1, M9.2) | 2026-12-07 |
@@ -529,3 +531,4 @@ Durum ikonları: ⬜ Başlamadı · 🟨 Devam ediyor · ✅ Tamamlandı · ⛔ 
 | 2026-12-21 | 0.33 | M3.8 kara liste (asla açmaz, canlı ekranda sesli uyarı) ve M3.9 ters yönde açmama (kapı başına anahtar, varsayılan kapalı) — MasterPTS'in bizde olmayan iki özelliği. Olay gerekçesine aracın hareket yönü (`motion`) eklendi. |
 | 2026-12-21 | 0.34 | M6.7/M6.8: Ayarlar ekranı sekmelere ayrıldı; karar kurallarına açıklamalar, Sistem sekmesine canlı CPU/bellek göstergesi eklendi. |
 | 2026-12-22 | 0.35 | M7.9: Güncelleme sayfası açılışta yeni sürümü kontrol eder (git: HEAD'in GitHub'ın kaç commit gerisinde olduğu; paket: son Release). "Güncel" / "Yeni sürüm var: eski → yeni (N değişiklik)" yazar, Güncelle butonu sadece güncelleme varken aktif, elle kontrol butonu eklendi. Son başarılı işlem artık yeşil uyarı yerine sönük bir satır. |
+| 2026-12-22 | 0.36 | M6.10/M6.11: otopark tanımı ve kapasite, kamera kaydına fiziksel kapı ve otopark alanları (merkezi/çoklu kapı yapısına hazırlık). Canlı ekranda otopark doluluğu, kapı sekmeleri (geçişte otomatik geçiş, 10 sn'de bir sırayla), kapı başına tek aç butonu ve kompakt son geçişler. DB şeması 6: `presence.parking_id`, `guest_passes.parking_id`. |

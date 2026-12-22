@@ -5,18 +5,18 @@ import {
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { useEffect, useState } from "react";
-import { api, type CameraTest, type GateCfg } from "../api";
+import { api, type CameraTest, type GateCfg, type Parking } from "../api";
 import { useRun } from "../context";
 import RoiEditor, { rectRoi } from "./RoiEditor";
 
 export const emptyGate = (): GateCfg => ({
-  id: "", name: "", direction: "entry", open_on_exit: false, block_wrong_way: false, enabled: true,
+  id: "", name: "", direction: "entry", open_on_exit: false, block_wrong_way: false, enabled: true, door: "", parking: "",
   camera: { sub_url: "", main_url: "", roi: rectRoi(0.15, 0.35, 0.85, 0.95), motion_threshold: 0.012, burst_frames: 12, burst_interval_s: 0.1, min_reads: 3 },
   relay: { url: "mock", token: "", pulse_ms: 700, timeout_s: 2 },
 });
 
 /** Türkçe karakterleri sadeleştirip kapı kimliği önerir: "Ana Giriş" → "ana-giris" */
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32);
 
@@ -31,6 +31,7 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
   const [showToken, setShowToken] = useState(false);
   const [hidRelays, setHidRelays] = useState<{ name: string; channels: number }[] | null>(null);
   const [serialPorts, setSerialPorts] = useState<{ device: string; name: string }[]>([]);
+  const [parkings, setParkings] = useState<Parking[]>([]);
   const run = useRun();
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
     setImage(null);
     api<{ usb_hid: { name: string; channels: number }[]; serial: { device: string; name: string }[] }>("/api/settings/relay-devices")
       .then((r) => { setHidRelays(r.usb_hid); setSerialPorts(r.serial); }).catch(() => setHidRelays([]));
+    api<Parking[]>("/api/parkings").then(setParkings).catch(() => {});
     // Çalışan kapıysa canlı kareyi ROI çerçevesi olmadan al
     if (initial) {
       fetch(`/api/gates/${initial.id}/snapshot.jpg?roi=false&t=${Date.now()}`, { credentials: "same-origin" })
@@ -118,6 +120,18 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                   </TextField>
                 </Grid>
                 <Grid size={5}><FormControlLabel control={<Switch checked={g.enabled} onChange={(e) => setG({ ...g, enabled: e.target.checked })} />} label="Etkin" /></Grid>
+                <Grid size={7}>
+                  <TextField fullWidth size="small" label="Fiziksel kapı" value={g.door ?? ""} placeholder={g.name}
+                    onChange={(e) => setG({ ...g, door: e.target.value })}
+                    helperText="Aynı bariyerin kameralarına aynı adı yazın: ana sayfada tek sekmede, tek aç butonuyla görünür" />
+                </Grid>
+                <Grid size={5}>
+                  <TextField fullWidth size="small" select label="Otopark" value={parkings.some((p) => p.id === g.parking) ? g.parking : (parkings[0]?.id ?? "")}
+                    onChange={(e) => setG({ ...g, parking: e.target.value })} disabled={parkings.length < 2}
+                    helperText={parkings.length ? undefined : "Ayarlar → Otoparklar"}>
+                    {parkings.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
+                  </TextField>
+                </Grid>
                 {g.direction !== "entry" && (
                   <Grid size={12}><FormControlLabel control={<Switch checked={g.open_on_exit} onChange={(e) => setG({ ...g, open_on_exit: e.target.checked })} />}
                     label="Çıkışta bariyeri aç (kapalıysa sadece kaydedilir)" /></Grid>

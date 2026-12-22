@@ -3,8 +3,8 @@ import {
   LinearProgress, MenuItem, Paper, Slider, Stack, Switch, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Typography,
 } from "@mui/material";
 import { useEffect, useState, type ReactNode } from "react";
-import { api, type DecisionCfg, type Gate, type GateCfg, type SystemStatus, type User } from "../api";
-import GateEditor from "../components/GateEditor";
+import { api, type DecisionCfg, type Gate, type GateCfg, type Occupancy, type Parking, type SystemStatus, type User } from "../api";
+import GateEditor, { slug } from "../components/GateEditor";
 import { useRun } from "../context";
 
 function Num({ label, value, onChange, step = 0.01, help }: { label: string; value: number | null; onChange: (v: number | null) => void; step?: number; help?: ReactNode }) {
@@ -50,7 +50,54 @@ const uptime = (s: number) => {
   return [d && `${d} gün`, (d || h) && `${h} sa`, `${m} dk`].filter(Boolean).join(" ");
 };
 
-const TABS = ["Karar kuralları", "Kapılar", "Kullanıcılar", "Sistem"];
+/** Otopark adı ve kapasitesi. Kimlik ilk kayıtta addan üretilir ve sonra değişmez (içerideki araçlar ona bağlı). */
+function Parkings() {
+  const [rows, setRows] = useState<(Parking & Partial<Occupancy>)[]>([]);
+  const run = useRun();
+  useEffect(() => { api<Occupancy[]>("/api/parkings").then(setRows).catch(() => {}); }, []);
+  const upd = (i: number, p: Partial<Parking>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const save = async () => {
+    const used = new Set(rows.map((r) => r.id).filter(Boolean));
+    const body = rows.map((r) => {
+      if (r.id) return { id: r.id, name: r.name, capacity: r.capacity };
+      let id = slug(r.name) || "otopark", n = 2;
+      while (used.has(id)) id = `${slug(r.name) || "otopark"}-${n++}`;
+      used.add(id);
+      return { id, name: r.name, capacity: r.capacity };
+    });
+    const res = await run(() => api<Occupancy[]>("/api/settings/parkings", { method: "PUT", json: body }), "Otoparklar kaydedildi");
+    if (res) setRows(res);
+  };
+  return (
+    <Section title="Otoparklar" subheader="Deneysel: içerideki sayısı yalnız plakası okunan giriş/çıkışlardan hesaplanır; çıkış sensörle yapılıyorsa gerçek sayıyı vermez. Kapıları Kapılar sekmesinden bir otoparka bağlayın."
+      action={<Button size="small" onClick={() => setRows((r) => [...r, { id: "", name: "", capacity: 0 }])}>Otopark ekle</Button>}>
+      <Table size="small">
+        <TableHead><TableRow><TableCell>Ad</TableCell><TableCell>Kapasite (araç)</TableCell><TableCell align="right">Şu an içeride</TableCell><TableCell /></TableRow></TableHead>
+        <TableBody>
+          {rows.map((r, i) => (
+            <TableRow key={r.id || `yeni-${i}`}>
+              <TableCell><TextField size="small" value={r.name} placeholder="ör. Ana otopark" onChange={(e) => upd(i, { name: e.target.value })} /></TableCell>
+              <TableCell><TextField size="small" type="number" value={r.capacity} sx={{ width: 120 }} helperText={r.capacity ? undefined : "0: tanımsız"}
+                onChange={(e) => upd(i, { capacity: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></TableCell>
+              <TableCell align="right">{r.inside ?? "—"}</TableCell>
+              <TableCell align="right">
+                <Button size="small" color="error" onClick={() => setRows((x) => x.filter((_, j) => j !== i))}>Sil</Button>
+              </TableCell>
+            </TableRow>
+          ))}
+          {rows.length === 0 && <TableRow><TableCell colSpan={4} sx={{ color: "text.secondary" }}>Otopark tanımlı değil. Ana sayfada doluluk göstermek için ekleyin.</TableCell></TableRow>}
+        </TableBody>
+      </Table>
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1 }}>
+        İçeride sayısı kayıtlı araçların ve tek seferlik misafirlerin giriş/çıkış okumalarından tutulur. Otoparkı seçilmemiş kapılar ilk otoparka sayılır.
+        Yanlış kalan araç Araçlar sayfasından içeride/dışarıda olarak düzeltilebilir.
+      </Typography>
+      <Box sx={{ mt: 2 }}><Button variant="contained" disabled={rows.some((r) => !r.name.trim())} onClick={save}>Kaydet</Button></Box>
+    </Section>
+  );
+}
+
+const TABS = ["Karar kuralları", "Kapılar", "Otoparklar", "Kullanıcılar", "Sistem"];
 
 export default function Settings() {
   const [tab, setTab] = useState(0);
@@ -61,6 +108,7 @@ export default function Settings() {
   const [nu, setNu] = useState({ username: "", password: "", role: "guard" });
   const [pw, setPw] = useState<{ user: User; value: string } | null>(null);
   const [gateCfgs, setGateCfgs] = useState<GateCfg[]>([]);
+  const [parkings, setParkings] = useState<Parking[]>([]);
   const [editor, setEditor] = useState<{ open: boolean; gate: GateCfg | null }>({ open: false, gate: null });
   const run = useRun();
 
@@ -69,11 +117,12 @@ export default function Settings() {
     api<Gate[]>("/api/gates").then(setGates),
     api<User[]>("/api/users").then(setUsers),
     api<GateCfg[]>("/api/settings/gates").then(setGateCfgs),
+    api<Parking[]>("/api/parkings").then(setParkings),
   ]);
   useEffect(() => { load().catch(() => {}); }, []);
   // Sistem sekmesi açıkken CPU/bellek canlı yenilenir
   useEffect(() => {
-    if (tab !== 3) return;
+    if (tab !== 4) return;
     const f = () => api<SystemStatus>("/api/status").then(setSt).catch(() => {});
     f();
     const t = setInterval(f, 5000);
@@ -188,11 +237,11 @@ export default function Settings() {
         <Section title="Kapılar" subheader="Kamera, röle ve hareket bölgesi buradan düzenlenir"
           action={<Button size="small" variant="contained" onClick={() => setEditor({ open: true, gate: null })}>Yeni kapı</Button>}>
           <Table size="small">
-            <TableHead><TableRow><TableCell>Kapı</TableCell><TableCell>Yön</TableCell><TableCell>Kamera</TableCell><TableCell>Röle</TableCell><TableCell /></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>Kamera</TableCell><TableCell>Fiziksel kapı</TableCell><TableCell>Otopark</TableCell><TableCell>Yön</TableCell><TableCell>Kamera</TableCell><TableCell>Röle</TableCell><TableCell /></TableRow></TableHead>
             <TableBody>
               {gates.map((g) => (
                 <TableRow key={g.id}>
-                  <TableCell>{g.name}</TableCell><TableCell>{g.direction === "entry" ? "Giriş" : g.direction === "exit" ? "Çıkış" : "İki yön"}</TableCell>
+                  <TableCell>{g.name}</TableCell><TableCell>{g.door}</TableCell><TableCell>{(parkings.find((p) => p.id === g.parking) ?? parkings[0])?.name ?? "—"}</TableCell><TableCell>{g.direction === "entry" ? "Giriş" : g.direction === "exit" ? "Çıkış" : "İki yön"}</TableCell>
                   <TableCell><Chip size="small" variant="outlined" color={g.camera_online ? "success" : "error"} label={g.camera_online ? "bağlı" : "bağlı değil"} /></TableCell>
                   <TableCell><Chip size="small" variant="outlined" color={g.relay_online ? "success" : "error"} label={g.relay_online ? "bağlı" : "bağlı değil"} /> <Typography variant="caption" color="text.secondary">{g.relay_url}</Typography></TableCell>
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
@@ -208,7 +257,9 @@ export default function Settings() {
         </Section>
       )}
 
-      {tab === 2 && (
+      {tab === 2 && <Parkings />}
+
+      {tab === 3 && (
         <Section title="Kullanıcılar" subheader="Admin her şeyi yönetir; Görevli canlı ekranı izler, şüphelileri onaylar ve elle açar">
           <Table size="small">
             <TableHead><TableRow><TableCell>Kullanıcı</TableCell><TableCell>Rol</TableCell><TableCell>Durum</TableCell><TableCell /></TableRow></TableHead>
@@ -245,7 +296,7 @@ export default function Settings() {
         </Section>
       )}
 
-      {tab === 3 && (
+      {tab === 4 && (
         <Section title="Sistem" subheader="5 saniyede bir yenilenir">
           {!st ? <LinearProgress /> : (
             <Table size="small"><TableBody>
