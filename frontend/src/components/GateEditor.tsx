@@ -126,11 +126,10 @@ export default function GateEditor({ open, initial, onClose, onSaved }: Props) {
                     helperText="Aynı bariyerin kameralarına aynı adı yazın: ana sayfada tek sekmede, tek aç butonuyla görünür" />
                 </Grid>
                 <Grid size={5}>
-                  <TextField fullWidth size="small" select label="Otopark" value={parkings.some((p) => p.id === g.parking) ? g.parking : ""}
+                  <TextField fullWidth size="small" select label="Otopark" value={parkings.some((p) => p.id === g.parking) ? g.parking : (parkings[0]?.id ?? "")}
                     onChange={(e) => setG({ ...g, parking: e.target.value })} disabled={parkings.length < 2}
                     helperText={parkings.length ? undefined : "Ayarlar → Otoparklar"}>
-                    <MenuItem value="">{parkings[0] ? `${parkings[0].name} (ilk)` : "—"}</MenuItem>
-                    {parkings.slice(1).map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
+                    {parkings.map((p) => <MenuItem key={p.id} value={p.id}>{p.name}</MenuItem>)}
                   </TextField>
                 </Grid>
                 {g.direction !== "entry" && (
